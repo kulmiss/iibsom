@@ -29,7 +29,7 @@ class GoogleController extends Controller
     public function redirect(Request $request, Locales $locales): SymfonyRedirect
     {
         // Remember the visitor's language so we come back to the right one.
-        $lang = (string) $request->query('lang', '');
+        $lang = scalar_input($request->query('lang'));
         $request->session()->put('login_locale', $locales->isEnabled($lang) ? $lang : $locales->default());
 
         // No Google keys yet (for example on your own computer): explain, instead of an error page at Google.

@@ -72,7 +72,7 @@ class PasswordResetController extends Controller
         abort_unless(SignIn::emailOpen(), 404);
         $this->useLinkLanguage($request, $locales);
 
-        return view('auth.reset', ['token' => $token, 'email' => (string) $request->query('email', '')]);
+        return view('auth.reset', ['token' => $token, 'email' => scalar_input($request->query('email'))]);
     }
 
     public function reset(Request $request, Locales $locales): RedirectResponse
@@ -118,7 +118,7 @@ class PasswordResetController extends Controller
 
     private function useLinkLanguage(Request $request, Locales $locales): void
     {
-        $lang = (string) $request->input('lang', $request->query('lang', ''));
+        $lang = scalar_input($request->input('lang'));
         app()->setLocale($locales->isEnabled($lang) ? $lang : $locales->default());
     }
 }
