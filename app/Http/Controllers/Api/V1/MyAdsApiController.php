@@ -50,7 +50,7 @@ class MyAdsApiController extends Controller
     public function store(Request $request, AdForm $form, PostAdController $post): JsonResponse
     {
         $request->validate(['category' => ['required', 'string', 'max:80']]);
-        $category = Category::where('slug', $request->string('category')->toString())->first();
+        $category = Category::where('slug', scalar_input($request->input('category')))->first();
         abort_if($category === null, 422, 'Unknown category.');
         $post->ensurePostable($category);
         $user = $this->authUser($request);

@@ -13,6 +13,7 @@ use App\Support\Features\FeatureManager;
 use App\Support\Money\Boosts;
 use App\Support\Money\Ledger;
 use App\Support\Safety\SpamGuard;
+use App\Support\Search\AdFilters;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -106,6 +107,22 @@ class DemoDataTest extends TestCase
         }
 
         $this->assertTrue(feature('site.demo_data'));
+    }
+
+    /** Bug hunt 2026-12-02: demo ads were made without their fast-filter rows, so "Cars → Toyota" found nothing. */
+    public function test_detail_filters_find_demo_ads(): void
+    {
+        $this->seedDemo();
+
+        $withFields = Ad::where('is_demo', true)->whereNotNull('fields')->get()->filter(fn (Ad $ad) => AdFilters::rows($ad->id, $ad->fields) !== []);
+        $this->assertNotEmpty($withFields);
+        $this->assertSame($withFields->count(), DB::table('ad_filters')->distinct()->count('ad_id'));
+
+        $toyota = Ad::live()->where('is_demo', true)->where('fields->brand', 'toyota')->with('category')->first();
+        $this->assertNotNull($toyota);
+        $count = Ad::live()->where('category_id', $toyota->category_id)->where('fields->brand', 'toyota')->count();
+        $this->get('/'.$toyota->category->slug.'?'.http_build_query(['f' => ['brand' => 'toyota']]))
+            ->assertOk()->assertSee($count.' result', false)->assertDontSee('No results for', false);
     }
 
     public function test_demo_ads_show_only_when_the_switch_is_on(): void

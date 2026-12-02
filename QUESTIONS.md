@@ -95,3 +95,7 @@ The owner said: "take your recommended option for small choices, log them here".
 | 2026-11-21 | 113 | Ads go only to demo users who are not banned. | A banned seller with live ads looks wrong. |
 | 2026-11-21 | 113 | Titles under 30 letters get " – " plus a short line that fits the main category (cars: "clean, ready to drive"; jobs: "apply today, good salary"…). The ad text uses the short name. | Owner asked for medium titles; no need to rewrite 464 titles by hand. |
 | 2026-11-21 | 113 | New downloader option `--empty`: only fills kinds with no photo. | Faster re-runs. |
+| 2026-12-02 | 114 | A value sent as a list counts as empty (no error page). | Same as when the value is missing; no crash. |
+| 2026-12-02 | 114 | The fuzz sweep is not in the normal test run (10 minutes); run `php artisan test --group=fuzz` before big releases. | Keeps CI fast. |
+| 2026-12-02 | 114 | Diaspora box shift (CLS 0.027, only for visitors abroad) left as is. | Under the 0.1 "good" line; reserving space would show an empty gap to people in Somalia. |
+| 2026-12-02 | 114 | WebKit-on-Linux sideways scroll on /contact at 130% text not fixed. | The only CSS fix also cuts every dropdown's focus ring; needs a real-iPhone check first. |

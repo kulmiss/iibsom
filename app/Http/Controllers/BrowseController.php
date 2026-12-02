@@ -30,8 +30,8 @@ class BrowseController extends Controller
 
     public function search(Request $request): View
     {
-        $category = $request->filled('category') ? Category::where('slug', $request->string('category'))->first() : null;
-        $city = $request->filled('city') ? City::where('slug', $request->string('city'))->first() : null;
+        $category = $request->filled('category') ? Category::where('slug', scalar_input($request->input('category')))->first() : null;
+        $city = $request->filled('city') ? City::where('slug', scalar_input($request->input('city')))->first() : null;
 
         return $this->results($request, $category, $city);
     }
@@ -166,11 +166,11 @@ class BrowseController extends Controller
     public function count(Request $request): JsonResponse
     {
         $request->validate(['category' => ['nullable', 'string', 'max:80'], 'city' => ['nullable', 'string', 'max:80'], 'brand' => ['nullable', 'string', 'max:80']]);
-        $category = $request->filled('category') ? Category::where('slug', $request->string('category'))->first() : null;
-        $city = $request->filled('city') ? City::where('slug', $request->string('city'))->first() : null;
+        $category = $request->filled('category') ? Category::where('slug', scalar_input($request->input('category')))->first() : null;
+        $city = $request->filled('city') ? City::where('slug', scalar_input($request->input('city')))->first() : null;
         // Brand pages (/cars/mogadishu/toyota) count only that brand; an unknown brand is ignored.
-        $brandLabel = $category && $city && $request->filled('brand') ? (Landing::brands($category)[(string) $request->string('brand')] ?? null) : null;
-        $brand = $brandLabel !== null ? ['value' => (string) $request->string('brand'), 'label' => $brandLabel] : null;
+        $brandLabel = $category && $city && $request->filled('brand') ? (Landing::brands($category)[scalar_input($request->input('brand'))] ?? null) : null;
+        $brand = $brandLabel !== null ? ['value' => scalar_input($request->input('brand')), 'label' => $brandLabel] : null;
         $view = $this->results($request, $category, $city, $brand);
         /** @var LengthAwarePaginator<int, Ad> $results */
         $results = $view->getData()['results'];
@@ -194,19 +194,19 @@ class BrowseController extends Controller
         $without = fn (string ...$keys) => $request->url().(($q = http_build_query(Arr::except($query, $keys))) !== '' ? '?'.$q : '');
         $chips = [];
         if ($request->filled('q')) {
-            $chips[] = ['label' => '“'.$request->string('q').'”', 'url' => $without('q')];
+            $chips[] = ['label' => '“'.scalar_input($request->input('q')).'”', 'url' => $without('q')];
         }
         if ($request->filled('min') || $request->filled('max')) {
             $chips[] = ['label' => __('ads.browse.price').': '.self::range($request->input('min'), $request->input('max'), '$'), 'url' => $without('min', 'max')];
         }
         if ($request->filled('condition')) {
-            $chips[] = ['label' => __('ads.form.'.$request->string('condition')), 'url' => $without('condition')];
+            $chips[] = ['label' => __('ads.form.'.scalar_input($request->input('condition'))), 'url' => $without('condition')];
         }
         if ($area) {
             $chips[] = ['label' => $area->label, 'url' => $without('area')];
         }
         if ($more && $request->filled('posted')) {
-            $chips[] = ['label' => __('ads.browse.posted_'.$request->string('posted')), 'url' => $without('posted')];
+            $chips[] = ['label' => __('ads.browse.posted_'.scalar_input($request->input('posted'))), 'url' => $without('posted')];
         }
         if ($more && $request->filled('photos')) {
             $chips[] = ['label' => __('ads.browse.with_photos'), 'url' => $without('photos')];
