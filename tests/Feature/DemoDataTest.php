@@ -109,6 +109,22 @@ class DemoDataTest extends TestCase
         $this->assertTrue(feature('site.demo_data'));
     }
 
+    /** Demo site (go-live prep 2026-12-02): every demo seller shows the number from DEMO_PHONE; without it, made-up numbers. */
+    public function test_demo_sellers_use_the_demo_phone_when_set(): void
+    {
+        config(['iibsom.demo_phone' => '+251 911 000 000']);
+        $this->seedDemo();
+        $phones = User::where('is_demo', true)->where('role', User::CUSTOMER)->pluck('phone')->unique()->values()->all();
+        $this->assertSame(['+251911000000'], $phones);
+
+        $ad = Ad::live()->where('is_demo', true)->first();
+        $this->getJson('/ads/'.$ad->id.'/contact')->assertOk()
+            ->assertJsonPath('display', '+251911000000')->assertJsonPath('call', 'tel:+251911000000');
+
+        config(['iibsom.demo_phone' => 'not a number']);
+        $this->assertNull(DemoSeeder::demoPhone());
+    }
+
     /** Bug hunt 2026-12-02: demo ads were made without their fast-filter rows, so "Cars → Toyota" found nothing. */
     public function test_detail_filters_find_demo_ads(): void
     {

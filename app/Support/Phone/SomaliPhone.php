@@ -43,6 +43,9 @@ final class SomaliPhone
     /** "+252615123456" → "+252 61 512 3456" for display. */
     public static function format(string $e164): string
     {
+        if (! str_starts_with($e164, self::COUNTRY_CODE)) {
+            return $e164; // another country (e.g. the demo site's number): shown as it is, never as +252
+        }
         $n = substr($e164, 4);
 
         return sprintf('+252 %s %s %s', substr($n, 0, 2), substr($n, 2, 3), substr($n, 5));

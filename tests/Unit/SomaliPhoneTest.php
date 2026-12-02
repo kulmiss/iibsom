@@ -44,4 +44,11 @@ class SomaliPhoneTest extends TestCase
         $this->assertSame('+252 61 512 3456', SomaliPhone::format('+252615123456'));
         $this->assertSame('252615123456', SomaliPhone::whatsappNumber('+252615123456'));
     }
+
+    /** A number from another country (staff, demo site) keeps its own code (go-live prep 2026-12-02). */
+    public function test_other_countries_are_shown_as_they_are(): void
+    {
+        $this->assertSame('+251911000000', SomaliPhone::format('+251911000000'));
+        $this->assertSame('251911000000', SomaliPhone::whatsappNumber('+251911000000'));
+    }
 }

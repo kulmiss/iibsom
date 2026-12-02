@@ -99,3 +99,7 @@ The owner said: "take your recommended option for small choices, log them here".
 | 2026-12-02 | 114 | The fuzz sweep is not in the normal test run (10 minutes); run `php artisan test --group=fuzz` before big releases. | Keeps CI fast. |
 | 2026-12-02 | 114 | Diaspora box shift (CLS 0.027, only for visitors abroad) left as is. | Under the 0.1 "good" line; reserving space would show an empty gap to people in Somalia. |
 | 2026-12-02 | 114 | WebKit-on-Linux sideways scroll on /contact at 130% text not fixed. | The only CSS fix also cuts every dropdown's focus ring; needs a real-iPhone check first. |
+| 2026-12-02 | 115 | Numbers from other countries are shown as they are (e.g. +251…), not squeezed into +252. | The demo number is Ethiopian; showing "+252 91 …" was wrong. |
+| 2026-12-02 | 115 | `make-release --demo` makes a second zip with the demo photos; the main zip stays without them. | Main zip stays small (45 MB vs 84 MB). |
+| 2026-12-02 | 115 | Demo site: `MAIL_MAILER=log`, no social keys. | Demo users have fake addresses; auto-post would share demo ads. |
+| 2026-12-02 | 115 | PR 115 is stacked on PR 114 (both touch DemoSeeder); 114 set to draft, 115 closes it. | Owner's stacking rule. |
