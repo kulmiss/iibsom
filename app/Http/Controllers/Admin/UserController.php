@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\Admin\Activity;
 use App\Support\Cache\PageCache;
 use App\Support\Phone\SomaliPhone;
+use App\Support\Users\AccountEraser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -68,6 +69,25 @@ class UserController extends Controller
             'reports_made' => $user->hasMany(Report::class)->count(),
             'phone_blocked' => BlockedPhone::isBlocked($user->phone),
         ]);
+    }
+
+    /**
+     * Delete a customer account for good (PR 116; the Privacy page promises this on request).
+     * Staff type the account's email to confirm.
+     */
+    public function destroy(Request $request, User $user): JsonResponse
+    {
+        abort_if($user->isStaff(), 422, 'Staff accounts are changed on the Staff screen.');
+        $request->validate(['confirm' => ['required', 'string', 'max:255']]);
+        if (mb_strtolower(trim(scalar_input($request->input('confirm')))) !== mb_strtolower($user->email)) {
+            return response()->json(['message' => 'Type the email of the account to confirm.', 'errors' => ['confirm' => ['Type the email of the account to confirm.']]], 422);
+        }
+
+        $id = $user->id;
+        $done = AccountEraser::erase($user);
+        Activity::log('user.deleted', "Deleted account #{$id} ({$done['ads']} ads)", null, ['user_id' => $id, 'ads' => $done['ads']]);
+
+        return response()->json(['deleted' => true, 'ads' => $done['ads']]);
     }
 
     public function ban(Request $request, User $user): JsonResponse

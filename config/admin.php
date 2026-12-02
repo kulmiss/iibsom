@@ -38,6 +38,7 @@ return [
         'reports.handle' => 'Handle reports',
         'users.view' => 'See users',
         'users.ban' => 'Ban users and block phone numbers',
+        'users.delete' => 'Delete a customer account for good (only Super Admin)',
         'users.verify' => 'Check ID photos, give or remove the Verified badge, and tick "Phone confirmed"',
         'reviews.manage' => 'Hide seller ratings that break the rules',
         'messages.manage' => 'Read contact form messages and mark them done',

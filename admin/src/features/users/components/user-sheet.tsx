@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { format, formatDistanceToNow } from 'date-fns'
-import { Ban, BadgeX, PhoneCall, PhoneOff, RotateCcw } from 'lucide-react'
+import { Ban, BadgeX, PhoneCall, PhoneOff, RotateCcw, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { api, apiErrorMessage } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth-store'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ConfirmDialog } from '@/components/confirm-dialog'
 import { ReasonDialog } from '@/components/reason-dialog'
 import { AdsTable } from '@/features/ads/components/ads-table'
 import { type UserDetail } from '../types'
@@ -21,6 +23,9 @@ export function UserSheet({ userId, onOpenChange }: { userId: number | null; onO
   const [banning, setBanning] = useState(false)
   const [blockPhone, setBlockPhone] = useState(true)
   const [hideAds, setHideAds] = useState(true)
+  const [deleting, setDeleting] = useState(false)
+  const [confirmEmail, setConfirmEmail] = useState('')
+  const canDelete = useAuthStore((s) => s.can('users.delete') && !!s.user?.delete_account)
 
   const { data: user, isLoading } = useQuery({
     queryKey: ['user', userId],
@@ -66,6 +71,20 @@ export function UserSheet({ userId, onOpenChange }: { userId: number | null; onO
     onSuccess: (_, on) => {
       toast.success(on ? 'Phone confirmed. The tick shows on their ads.' : '“Phone confirmed” removed.')
       refresh()
+    },
+    onError: (e) => toast.error(apiErrorMessage(e)),
+  })
+
+  // Delete account for good (PR 116): the Privacy page promises this on request.
+  const remove = useMutation({
+    mutationFn: () => api.delete(`/users/${userId}`, { data: { confirm: confirmEmail } }),
+    onSuccess: () => {
+      toast.success('Account deleted for good.')
+      setDeleting(false)
+      setConfirmEmail('')
+      qc.removeQueries({ queryKey: ['user', userId] })
+      refresh()
+      onOpenChange(false)
     },
     onError: (e) => toast.error(apiErrorMessage(e)),
   })
@@ -158,7 +177,7 @@ export function UserSheet({ userId, onOpenChange }: { userId: number | null; onO
             </div>
           )}
         </ScrollArea>
-        {user && (can('users.ban') || (user.verified && can('users.verify'))) && (
+        {user && (can('users.ban') || canDelete || (user.verified && can('users.verify'))) && (
           <div className='flex flex-wrap gap-2 border-t p-3'>
             {user.verified && can('users.verify') && (
               <Button variant='outline' onClick={() => window.confirm(`Remove the Verified badge of ${user.name}?`) && unverify.mutate()} disabled={unverify.isPending}>
@@ -174,8 +193,37 @@ export function UserSheet({ userId, onOpenChange }: { userId: number | null; onO
                 <Ban /> Ban user
               </Button>
             )}
+            {canDelete && (
+              <Button variant='outline' className='text-destructive' onClick={() => setDeleting(true)}>
+                <Trash2 /> Delete account
+              </Button>
+            )}
           </div>
         )}
+        <ConfirmDialog
+          open={deleting}
+          onOpenChange={(open) => {
+            setDeleting(open)
+            if (!open) setConfirmEmail('')
+          }}
+          title={`Delete the account of ${user?.name ?? 'this user'}?`}
+          desc={
+            <div className='space-y-2'>
+              <p>This cannot be undone. Their ads and photos, chats, saved ads and searches, ratings, shop and ID photos are deleted for good.</p>
+              <p>Payments stay in the money books, without their name.</p>
+              <p>
+                To confirm, type their email: <span className='font-medium break-all'>{user?.email}</span>
+              </p>
+            </div>
+          }
+          destructive
+          confirmText='Delete for good'
+          isLoading={remove.isPending}
+          disabled={confirmEmail.trim().toLowerCase() !== (user?.email ?? '').toLowerCase()}
+          handleConfirm={() => remove.mutate()}
+        >
+          <Input aria-label='Their email' autoComplete='off' value={confirmEmail} onChange={(e) => setConfirmEmail(e.target.value)} placeholder={user?.email} />
+        </ConfirmDialog>
         <ReasonDialog
           open={banning}
           onOpenChange={setBanning}

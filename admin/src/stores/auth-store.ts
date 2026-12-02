@@ -27,6 +27,7 @@ export type StaffUser = {
   contact_form: boolean
   /** Scam number list (PR 109). */
   scam_numbers?: boolean
+  delete_account?: boolean
   home_page: boolean
   /** "Watchdog" switch (PR 96). */
   watchdog: boolean

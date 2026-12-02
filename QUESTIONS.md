@@ -104,3 +104,7 @@ The owner said: "take your recommended option for small choices, log them here".
 | 2026-12-02 | 115 | Demo site: `MAIL_MAILER=log`, no social keys. | Demo users have fake addresses; auto-post would share demo ads. |
 | 2026-12-02 | 115 | PR 115 is stacked on PR 114 (both touch DemoSeeder); 114 set to draft, 115 closes it. | Owner's stacking rule. |
 | 2026-12-02 | 115 | CI Lighthouse now runs behind nginx with gzip (tools/nginx-lighthouse.conf), limits unchanged. | Without compression the score jumped 0.69–0.87 at random; live servers always compress. |
+| 2026-12-02 | 116 | Delete account: only Super Admin (not Moderator). | Cannot be undone; the fewest people possible. |
+| 2026-12-02 | 116 | Payments of a deleted customer stay (user empty, receipt photo deleted). | The money books must still add up; the receipt can show their name and number. |
+| 2026-12-02 | 116 | Blocked phone and scam-list numbers stay after a delete. | They protect other buyers; they don't say who the person was. |
+| 2026-12-02 | 116 | Old activity-log lines about the person become "Account #id (deleted)". | Ban reasons and names are personal data. |
