@@ -9,6 +9,7 @@ use App\Support\Features\FeatureManager;
 use App\Support\Search\AdFilters;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -115,7 +116,9 @@ class IndexedFiltersTest extends TestCase
         DB::table('ads')->where('id', $ad->id)->update(['fields' => json_encode(['brand' => 'honda', 'year' => 2001])]);
         $this->assertSame([], $this->ids(['brand' => 'honda'], true));
 
+        $version = Cache::get('page-cache:version');
         Artisan::call('iibsom:filters:rebuild');
+        $this->assertNotSame($version, Cache::get('page-cache:version')); // saved pages show the new results at once (bug hunt 2026-12-02)
         $this->assertSame([$ad->id], $this->ids(['brand' => 'honda'], true));
         $this->assertSame([$ad->id], $this->ids(['year' => ['min' => '2000', 'max' => '2002']], true));
     }
