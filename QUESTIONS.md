@@ -103,3 +103,4 @@ The owner said: "take your recommended option for small choices, log them here".
 | 2026-12-02 | 115 | `make-release --demo` makes a second zip with the demo photos; the main zip stays without them. | Main zip stays small (45 MB vs 84 MB). |
 | 2026-12-02 | 115 | Demo site: `MAIL_MAILER=log`, no social keys. | Demo users have fake addresses; auto-post would share demo ads. |
 | 2026-12-02 | 115 | PR 115 is stacked on PR 114 (both touch DemoSeeder); 114 set to draft, 115 closes it. | Owner's stacking rule. |
+| 2026-12-02 | 115 | CI Lighthouse now runs behind nginx with gzip (tools/nginx-lighthouse.conf), limits unchanged. | Without compression the score jumped 0.69–0.87 at random; live servers always compress. |
