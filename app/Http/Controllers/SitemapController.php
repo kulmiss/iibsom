@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
+use App\Models\City;
 use App\Models\Shop;
 use App\Search\DatabaseAdSearch;
 use App\Support\Catalog;
 use App\Support\Help\HelpCentre;
 use App\Support\Seo\Landing;
 use Illuminate\Http\Response;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 
 /** sitemap.xml (cached 1 hour) and robots.txt. Switched-off things are never listed. */
@@ -40,19 +43,27 @@ class SitemapController extends Controller
             // Landing pages that have at least one live ad: category + city, and brand + category + city.
             $landing = [];
             $brands = [];
-            DatabaseAdSearch::publicQuery()->with(['category:id,slug,parent_id,enabled', 'category.parent:id,enabled', 'city:id,slug'])
-                ->latest('published_at')->limit(45000)->get(['id', 'slug', 'category_id', 'city_id', 'fields', 'updated_at'])
-                ->each(function ($ad) use (&$urls, &$landing, &$brands) {
-                    if (! $ad->category->isLive()) {
+            // Plain rows, read one by one (bug hunt 2026-12-02): a model per ad needed ~200 MB with 100k ads.
+            $categories = Category::query()->with('parent:id,enabled')->get(['id', 'slug', 'parent_id', 'enabled'])->keyBy('id');
+            $cities = City::query()->pluck('slug', 'id');
+            DatabaseAdSearch::publicQuery()->toBase()
+                ->latest('ads.published_at')->limit(45000)
+                ->select(['ads.id', 'ads.slug', 'ads.category_id', 'ads.city_id', 'ads.fields', 'ads.updated_at'])
+                ->cursor()
+                ->each(function (object $ad) use (&$urls, &$landing, &$brands, $categories, $cities) {
+                    $category = $categories->get($ad->category_id);
+                    $city = $cities->get($ad->city_id);
+                    if ($category === null || $city === null || ! $category->isLive()) {
                         return;
                     }
-                    $urls[] = ['loc' => url("/{$ad->category->slug}/{$ad->city->slug}/{$ad->slug}-{$ad->id}"), 'lastmod' => $ad->updated_at?->toAtomString()];
-                    $landing["/{$ad->category->slug}/{$ad->city->slug}"] = true;
-                    $brand = $ad->fields['brand'] ?? null;
+                    $urls[] = ['loc' => url("/{$category->slug}/{$city}/{$ad->slug}-{$ad->id}"), 'lastmod' => $ad->updated_at !== null ? Carbon::parse($ad->updated_at)->toAtomString() : null];
+                    $landing["/{$category->slug}/{$city}"] = true;
+                    $fields = is_string($ad->fields) ? json_decode($ad->fields, true) : null;
+                    $brand = is_array($fields) ? ($fields['brand'] ?? null) : null;
                     if (is_string($brand) && feature('seo.landing_pages')) {
-                        $brands[$ad->category_id] ??= Landing::brands($ad->category);
+                        $brands[$ad->category_id] ??= Landing::brands($category);
                         if (isset($brands[$ad->category_id][$brand])) {
-                            $landing["/{$ad->category->slug}/{$ad->city->slug}/{$brand}"] = true;
+                            $landing["/{$category->slug}/{$city}/{$brand}"] = true;
                         }
                     }
                 });
