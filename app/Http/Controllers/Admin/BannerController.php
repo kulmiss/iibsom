@@ -72,7 +72,7 @@ class BannerController extends Controller
             'title_en' => ['required', 'string', 'max:100'],
             'title_so' => ['nullable', 'string', 'max:100'],
             // Only links to our own site or https pages (no javascript: etc.).
-            'link_url' => [Rule::requiredIf(fn () => ($request->input('placement') ?? $banner->placement ?? 'slider') !== 'slider'), 'nullable', 'string', 'max:300', 'regex:#^(/[^\s]*|https://[^\s]+)$#'],
+            'link_url' => [Rule::requiredIf(fn () => ($request->input('placement') ?? $banner->placement ?? 'slider') !== 'slider'), 'nullable', 'string', 'max:300', 'regex:#^(/(?![/\\\\])[^\s]*|https://[^\s]+)$#'],
             'enabled' => ['nullable', 'boolean'],
             'sort' => ['nullable', 'integer', 'min:0', 'max:999'],
             'starts_at' => ['nullable', 'date'],

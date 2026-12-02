@@ -169,7 +169,7 @@ class EmailAuthController extends Controller
     /** The link from the email. Confirms the address; the person then signs in with their password. */
     public function confirm(Request $request, int $id, string $hash, Locales $locales): RedirectResponse
     {
-        $lang = (string) $request->query('lang', '');
+        $lang = scalar_input($request->query('lang'));
         app()->setLocale($locales->isEnabled($lang) ? $lang : $locales->default());
 
         $user = User::find($id);

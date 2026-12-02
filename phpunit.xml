@@ -12,6 +12,12 @@
             <directory>tests/Feature</directory>
         </testsuite>
     </testsuites>
+    <!-- The fuzz sweep takes about 10 minutes: run it by hand (php artisan test, group fuzz). -->
+    <groups>
+        <exclude>
+            <group>fuzz</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>app</directory>

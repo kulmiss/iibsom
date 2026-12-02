@@ -33,13 +33,13 @@ class AdApiController extends Controller
         // Unknown or OFF category/city = no results (id 0 never exists).
         $categoryIds = null;
         if ($request->filled('category')) {
-            $category = Category::where('slug', $request->string('category')->toString())->first();
+            $category = Category::where('slug', scalar_input($request->input('category')))->first();
             $categoryIds = ! $category || ! $category->isLive() ? [0]
                 : ($category->parent_id === null ? SearchRequest::ids($category->children()->where('enabled', true)->pluck('id')) : [$category->id]);
         }
         $cityId = null;
         if ($request->filled('city')) {
-            $city = collect($catalog->cities())->firstWhere('slug', $request->string('city')->toString());
+            $city = collect($catalog->cities())->firstWhere('slug', scalar_input($request->input('city')));
             $cityId = is_array($city) ? $city['id'] : 0;
         }
 

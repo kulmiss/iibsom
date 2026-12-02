@@ -9,7 +9,7 @@
     $scope = isset($category) && $category instanceof \App\Models\Category ? $category : null;
     $action = $scope ? lroute('browse.category', ['category' => $scope->slug]) : lroute('search');
     $placeholder = $scope ? __('site.search.in_category', ['category' => $scope->label]) : __('site.home.search_placeholder');
-    $typed = request()->routeIs('search', 'loc.search') || $scope ? (string) request()->query('q', '') : '';
+    $typed = request()->routeIs('search', 'loc.search') || $scope ? scalar_input(request()->query('q')) : '';
     $field = 'hq-'.$only;
 @endphp
 @if ($only === 'phone')

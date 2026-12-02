@@ -15,9 +15,8 @@ use App\Models\User;
 use App\Support\Ads\AdCounters;
 use App\Support\Ads\AdSnapshot;
 use App\Support\Features\FeatureManager;
+use App\Support\Search\AdFilters;
 use Carbon\CarbonImmutable;
-use Faker\Factory;
-use Faker\Generator;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -57,8 +56,6 @@ class DemoSeeder extends Seeder
     /** @var array<string, array{email:string, password:string, secret:string}> shown once at the end */
     public array $staffLogins = [];
 
-    private Generator $faker;
-
     private CarbonImmutable $now;
 
     public function run(): void
@@ -72,8 +69,6 @@ class DemoSeeder extends Seeder
         }
 
         mt_srand(2026);
-        $this->faker = Factory::create();
-        $this->faker->seed(2026);
         $this->now = CarbonImmutable::now();
 
         $mogadishu = City::where('slug', 'mogadishu')->firstOrFail();
@@ -113,6 +108,7 @@ class DemoSeeder extends Seeder
         AdSnapshot::backfill(); // approved demo ads get their "approved version" (for the Edited badge)
         app(FeatureManager::class)->set('site.demo_data', true);
         AdCounters::refreshAll();
+        AdFilters::rebuildAll(); // the ads above skip the model events: fill the fast filters (brand, year…) too (bug hunt 2026-12-02)
 
         $this->command?->info(count($made).' demo ads, '.count($users).' demo users, '.self::REPORTS.' reports. "Show demo data" is ON.');
         foreach ($this->staffLogins as $role => $login) {
@@ -148,6 +144,14 @@ class DemoSeeder extends Seeder
         return User::where('email', $email)->first() ?? (new User)->forceFill(['email' => $email]);
     }
 
+    /** DEMO_PHONE from .env (e.g. the owner's number on the demo site), if it looks like +country digits. */
+    public static function demoPhone(): ?string
+    {
+        $phone = preg_replace('/[\s-]/', '', (string) config('iibsom.demo_phone'));
+
+        return preg_match('/^\+[1-9]\d{7,14}$/', (string) $phone) ? $phone : null;
+    }
+
     /** @return list<User> */
     private function customers(int $cityId): array
     {
@@ -161,7 +165,7 @@ class DemoSeeder extends Seeder
             $user = $this->userByEmail("demo{$i}@demo.iibsom.test");
             $user->forceFill([
                 'name' => $first[array_rand($first)].' '.$family[array_rand($family)],
-                'phone' => '+25261'.str_pad((string) (1000000 + $i * 7919 % 8999999), 7, '0', STR_PAD_LEFT),
+                'phone' => self::demoPhone() ?? '+25261'.str_pad((string) (1000000 + $i * 7919 % 8999999), 7, '0', STR_PAD_LEFT),
                 'phone_has_whatsapp' => mt_rand(1, 10) > 2,
                 'city_id' => $cityId,
                 'role' => User::CUSTOMER,

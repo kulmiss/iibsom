@@ -98,6 +98,11 @@ class Banner extends Model
             return null;
         }
 
+        // "//site" or "/\\site" would open another site: only real paths on this site (bug hunt 2026-12-02).
+        if (str_starts_with($this->link_url, '//') || str_starts_with($this->link_url, '/\\')) {
+            return null;
+        }
+
         return str_starts_with($this->link_url, '/') ? url($this->link_url) : $this->link_url;
     }
 
