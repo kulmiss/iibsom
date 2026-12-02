@@ -27,6 +27,7 @@ class MogadishuDatesTest extends TestCase
 
     public function test_my_ads_end_date_is_the_day_in_mogadishu(): void
     {
+        $this->travelTo(Carbon::parse('2026-11-20 12:00', 'UTC')); // the end date below must stay in the future (it broke on 2 Dec 2026)
         $seller = User::factory()->completed()->create(['created_at' => Carbon::parse('2026-01-31 22:30', 'UTC')]);
         Ad::factory()->live()->create([
             'user_id' => $seller->id,

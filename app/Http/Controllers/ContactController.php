@@ -48,7 +48,7 @@ class ContactController extends Controller
         $back = fn (string $state) => redirect(lroute('contact').'?sent='.$state);
         GuestReports::countTry();
 
-        if (filled($request->input('website')) || ! GuestReports::tokenOk((string) $request->input('t', ''))) {
+        if (filled($request->input('website')) || ! GuestReports::tokenOk(scalar_input($request->input('t')))) {
             return $back('thanks');
         }
 
@@ -61,7 +61,7 @@ class ContactController extends Controller
         if ($validator->fails()) {
             return $this->again($request, $validator->errors());
         }
-        if (GuestReports::underAttack() && ! GuestReports::sumOk((string) $request->input('t', ''), $request->input('sum'))) {
+        if (GuestReports::underAttack() && ! GuestReports::sumOk(scalar_input($request->input('t')), $request->input('sum'))) {
             return $this->again($request, new MessageBag(['sum' => __('site.contact.sum_wrong')]), true);
         }
 

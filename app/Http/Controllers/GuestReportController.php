@@ -39,7 +39,7 @@ class GuestReportController extends Controller
     {
         abort_unless($ad->isLive(), 404);
         $back = fn (string $state) => redirect($ad->url().'?report='.$state.'#report');
-        $token = (string) $request->input('t', '');
+        $token = scalar_input($request->input('t'));
         GuestReports::countTry();
 
         // Bots: the trap field is filled, or the form came back too fast / too late / without our stamp.

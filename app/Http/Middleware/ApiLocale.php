@@ -14,7 +14,7 @@ class ApiLocale
 
     public function handle(Request $request, Closure $next): Response
     {
-        $lang = (string) $request->query('lang', $this->locales->default());
+        $lang = scalar_input($request->query('lang'), $this->locales->default());
         app()->setLocale($this->locales->isEnabled($lang) ? $lang : $this->locales->default());
 
         $response = $next($request);

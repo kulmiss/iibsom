@@ -22,7 +22,7 @@ class ScamNumberController extends Controller
     public function index(Request $request): JsonResponse
     {
         $removed = $request->query('status') === 'removed';
-        $search = trim((string) $request->query('search', ''));
+        $search = trim(scalar_input($request->query('search')));
         $phone = SomaliPhone::normalize($search);
 
         $page = ScamNumber::query()->with('marker:id,name')
@@ -81,7 +81,7 @@ class ScamNumberController extends Controller
 
     public function appeals(Request $request): JsonResponse
     {
-        $status = in_array($request->query('status'), ['waiting', 'accepted', 'refused'], true) ? (string) $request->query('status') : 'waiting';
+        $status = in_array($request->query('status'), ['waiting', 'accepted', 'refused'], true) ? scalar_input($request->query('status')) : 'waiting';
         $page = ScamAppeal::query()->with('number:id,phone,reason,removed_at')
             ->where('status', $status)->orderBy($status === 'waiting' ? 'created_at' : 'decided_at', $status === 'waiting' ? 'asc' : 'desc')
             ->paginate(25);

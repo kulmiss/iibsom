@@ -179,6 +179,8 @@ body *::-webkit-scrollbar { display: none; }
     .card-save:not([aria-pressed='true']) { background-color: color-mix(in oklab, var(--surface) 95%, transparent); } /* PR 112: same as bg-white/95 */
 }
 :root[data-theme='dark'] :is(.text-brand-700, .text-brand-800, .text-brand-900, .prose-iibsom a) { color: #8ab8f2; }
+/* The same light blue for the "chosen" and "pressed" states (bug hunt 2026-12-02: dark blue on the dark tint was hard to read). */
+:root[data-theme='dark'] :is(.has-checked\:text-brand-800:has(:checked), .aria-pressed\:text-brand-700[aria-pressed='true'], .aria-pressed\:text-brand-800[aria-pressed='true'], .hover\:text-brand-700:hover) { color: #8ab8f2; }
 :root[data-theme='dark'] .text-red-700, :root[data-theme='dark'] .text-red-600 { color: #fca5a5; }
 :root[data-theme='dark'] .text-emerald-600, :root[data-theme='dark'] .text-green-700 { color: #6ee7b7; }
 :root[data-theme='dark'] .text-orange-600, :root[data-theme='dark'] .text-orange-700 { color: #fdba74; }

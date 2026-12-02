@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\Cache\PageCache;
 use App\Support\Search\AdFilters;
 use Illuminate\Console\Command;
 
@@ -16,6 +17,7 @@ class RebuildAdFilters extends Command
     {
         $bar = $this->output->createProgressBar((int) \DB::table('ads')->count());
         $done = AdFilters::rebuildAll(fn (int $n) => $bar->advance($n));
+        PageCache::bump(); // saved list pages show the new filter results at once (bug hunt 2026-12-02)
         $bar->finish();
         $this->newLine();
         $this->info("Done: {$done} ads.");
