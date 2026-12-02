@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Support\Ads\AdCounters;
 use App\Support\Ads\AdSnapshot;
 use App\Support\Features\FeatureManager;
+use App\Support\Search\AdFilters;
 use Carbon\CarbonImmutable;
 use Faker\Factory;
 use Faker\Generator;
@@ -113,6 +114,7 @@ class DemoSeeder extends Seeder
         AdSnapshot::backfill(); // approved demo ads get their "approved version" (for the Edited badge)
         app(FeatureManager::class)->set('site.demo_data', true);
         AdCounters::refreshAll();
+        AdFilters::rebuildAll(); // the ads above skip the model events: fill the fast filters (brand, year…) too (bug hunt 2026-12-02)
 
         $this->command?->info(count($made).' demo ads, '.count($users).' demo users, '.self::REPORTS.' reports. "Show demo data" is ON.');
         foreach ($this->staffLogins as $role => $login) {
