@@ -68,9 +68,12 @@ Artisan::command('iibsom:ads:expire', function () {
         return 0;
     }
 
-    $ended = Ad::where('status', AdStatus::Live)->whereNotNull('expires_at')->where('expires_at', '<=', now());
-    $places = (clone $ended)->select(['id', 'category_id', 'city_id'])->get();
-    $count = $ended->whereKey($places->modelKeys())->update(['status' => AdStatus::Expired->value, 'updated_at' => now()]);
+    $ended = fn () => Ad::where('status', AdStatus::Live)->whereNotNull('expires_at')->where('expires_at', '<=', now());
+    $places = $ended()->select(['id', 'category_id', 'city_id'])->get();
+    $count = 0;
+    foreach ($places->chunk(1000) as $chunk) { // after a long stop many ads can end at once
+        $count += $ended()->whereKey($chunk->modelKeys())->update(['status' => AdStatus::Expired->value, 'updated_at' => now()]);
+    }
 
     // A plain update skips the model events: recount the home page numbers and drop the kept pages of these ads
     // (bug hunt 2026-12-22: "Cars 3 ads" stayed while only 2 were live).
