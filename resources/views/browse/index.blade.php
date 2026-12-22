@@ -48,7 +48,7 @@
             $resultsLine = $whatText !== null ? str_replace("\u{E000}", '<strong class="font-semibold text-stone-700">'.e($whatText).'</strong>', $resultsLine) : $resultsLine;
         @endphp
         <nav class="text-sm text-stone-500" aria-label="Breadcrumb">
-            <ol class="flex min-w-0 items-center gap-x-1 whitespace-nowrap">
+            <ol class="flex min-w-0 items-center gap-x-1 overflow-hidden whitespace-nowrap">{{-- overflow-hidden: with large text on a small phone the crumbs made the page scroll sideways (bug hunt 2026-12-22) --}}
                 @foreach (array_slice($crumbs, 0, $category ? -1 : null) as $k => [$name, $url])
                     <li class="flex shrink-0 items-center gap-x-1">@if ($k > 0)<span aria-hidden="true">›</span>@endif<a href="{{ $url }}" class="hover:underline">{{ $name }}</a></li>
                 @endforeach
