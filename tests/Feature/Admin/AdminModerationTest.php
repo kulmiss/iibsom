@@ -148,6 +148,20 @@ class AdminModerationTest extends AdminTestCase
         $this->get($old)->assertRedirect($new); // old links still work
     }
 
+    /** Bug hunt 2026-12-22: staff could save an ad with no price that is not "Negotiable" (the card showed no price at all). */
+    public function test_staff_edit_needs_a_price_or_negotiable_like_the_seller_form(): void
+    {
+        $this->asStaff();
+        $ad = Ad::factory()->live()->create(['price' => 500, 'price_negotiable' => false]);
+
+        $this->putJson("/admin/api/ads/{$ad->id}", ['title' => $ad->title, 'description' => $ad->description, 'price' => null, 'price_negotiable' => false])
+            ->assertUnprocessable()->assertJsonValidationErrors('price');
+        $this->assertSame(500, $ad->fresh()->price);
+
+        $this->putJson("/admin/api/ads/{$ad->id}", ['title' => $ad->title, 'description' => $ad->description, 'price' => null, 'price_negotiable' => true])->assertOk();
+        $this->assertNull($ad->fresh()->price);
+    }
+
     public function test_ban_user_hides_ads_and_blocks_phone(): void
     {
         $this->asStaff('moderator');

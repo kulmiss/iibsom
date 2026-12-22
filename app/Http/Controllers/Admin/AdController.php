@@ -162,9 +162,10 @@ class AdController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'min:5', 'max:80'],
             'description' => ['required', 'string', 'min:20', 'max:3000'],
-            'price' => ['nullable', 'integer', 'min:0', 'max:999999999'],
+            // A price, or "Negotiable", like the seller's form (no price at all showed an empty price; bug hunt 2026-12-22).
+            'price' => ['nullable', 'integer', 'min:0', 'max:999999999', Rule::requiredIf(! $request->boolean('price_negotiable'))],
             'price_negotiable' => ['boolean'],
-        ]);
+        ], ['price.required' => 'Type a price, or turn on Negotiable.']);
 
         $before = $ad->only(array_keys($data));
         $ad->fill([
