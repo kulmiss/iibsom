@@ -209,6 +209,18 @@ class NotificationsTest extends AdminTestCase
     }
 
     /** Bug hunt 2026-12-22: a failed email wrote the mail server's answer (with the seller's email) into the log. */
+    /** Bug hunt 2026-12-22: "stops counting at 100" did not stop (LIMIT on a COUNT does nothing), so every page counted all. */
+    public function test_unread_count_stops_at_100(): void
+    {
+        $rows = [];
+        foreach (range(1, 130) as $i) {
+            $rows[] = ['user_id' => $this->seller->id, 'kind' => 'ad_approved', 'data' => '{}', 'created_at' => now()];
+        }
+        DB::table('inbox_items')->insert($rows);
+
+        $this->assertSame(100, Inbox::unread($this->seller));
+    }
+
     public function test_call_back_mail_failure_logs_no_email_address(): void
     {
         $ad = $this->ad(['status' => AdStatus::Live, 'published_at' => now()]);
