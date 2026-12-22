@@ -49,6 +49,14 @@ class PostAdTest extends TestCase
         $this->assertSame(0, Ad::count());
     }
 
+    /** Bug hunt 2026-12-22: details sent as plain text (not a list) crashed the page (server error) in categories without required details. */
+    public function test_details_that_are_not_a_list_are_refused_not_a_crash(): void
+    {
+        $this->actingAs($this->seller)->post('/post/motorcycles', $this->carAd(['title' => 'Bajaj Boxer 2020 good', 'fields' => 'abc']))
+            ->assertSessionHasErrors('fields');
+        $this->assertSame(0, Ad::count());
+    }
+
     public function test_incomplete_profile_goes_to_welcome_first(): void
     {
         $this->actingAs(User::factory()->create())->get('/post')->assertRedirect(url('/welcome'));
