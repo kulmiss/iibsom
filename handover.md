@@ -1,6 +1,6 @@
 # Handover
 
-_Last updated: 2026-12-22 (PR 117)_
+_Last updated: 2026-12-22 (PR 118)_
 
 ## Current state
 - **PR 1 (foundation):** Laravel 13 base, Docker for local (port 8095), CI (tests on MySQL, Pint, Composer/npm audit, gitleaks, Docker build), project memory files. Public site shows a "coming soon" page.
@@ -74,6 +74,7 @@ _Last updated: 2026-12-22 (PR 117)_
 - **PR 109:** scam list = `Support\Safety\ScamNumbers` (cached list, `firstListed()`, `sendAdsToReview()`), models `ScamNumber`/`ScamAppeal`, guard in `Ad::booted()` (never goes live) + `Moderation::approve()` + `AdForm::validate()` + renew. Public `ScamCheckController`; admin `Admin\ScamNumberController` + `features/scam-numbers`. Watchdog `security.scam_numbers`.
 - **PR 110:** share picture = `Support\Share\ShareImage` (bump the number in `version()` after a design change) + `ShareImageController` (`/share/{id}-{version}-{lang}.jpg`, stateless). Files in storage/app/private/share; nightly prune.
 - **PR 111:** districts = `areas` (+ `needs_review`); `LocationSeeder::addMissing()` for running sites; filter scope `BrowseController::DISTRICT_ROOTS` + switch `search.districts_all`; admin `LocationController::moveArea/destroyArea`.
+- **PR 118 (remaining bugs):** `iibsom:photos:clean` (nightly 03:55, `CleanUnusedPhotos::KEEP_DAYS` = 30, owner's choice); staff 2FA codes work once (`AuthController::codeOk()`, last step in the cache `admin-2fa-step:{id}`); admin `components/switched-off.tsx` wraps Payments/Shops/Ratings routes; admin ad edit needs a price or Negotiable; `Inbox::unread()` really stops at 100.
 - **PR 117 (deep bug hunt):** `DatabaseAdSearch::publicQuery()` leaves out categories that are OFF (`Catalog::hiddenCategoryIds()`, cached, flushed with the catalog); `DatabaseAdSearch::STOPWORDS` (InnoDB list) left out of FULLTEXT searches; `iibsom:ads:expire` recounts places + drops kept pages; `AdCounters::refreshCategory()` counts only sub categories that are ON; admin category move/switch recounts both mains, sub with ads can't become main; API POST /ads + /photos need `ads.posting`; unsent photo limit counts the last day only; mail failures log only the error kind; sitemap lists only city pages of cities that are ON; staff title edit updates the slug; `fields` must be an array.
 - **PR 116 (delete account):** `App\Support\Users\AccountEraser::erase()`, `DELETE /admin/api/users/{user}` (`users.delete`, `feature:admin.delete_account`), payments.user_id nullable (migration 2026_12_02_120000), admin user sheet → Delete account dialog. Tests: `DeleteAccountTest`.
 - **PR 115 (go-live prep):** docs/go-live-kulmiss.md (main + demo site on cPanel), `make-release --demo`, `config('iibsom.demo_phone')` / `DEMO_PHONE` → `DemoSeeder::demoPhone()`, `SomaliPhone::format()` keeps non-+252 numbers, Faker removed from DemoSeeder (not in the release). Rehearsed both sites from the zips in production/staging mode.
