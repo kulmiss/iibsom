@@ -118,6 +118,9 @@ Schedule::call(fn () => ScamAppeal::pruneContacts())
 Schedule::call(fn () => ShareImage::prune())->name('share-images-prune')->dailyAt('03:47')->timezone('Africa/Mogadishu');
 
 // ID photos (PR 107): unchecked requests end after 30 days; photos with no use are deleted. Runs even with the switch OFF.
+// Photos uploaded but never used in an ad: deleted after 30 days (owner 2026-12-22).
+Schedule::command('iibsom:photos:clean')->name('photos-clean')->dailyAt('03:55')->timezone('Africa/Mogadishu')->withoutOverlapping();
+
 Schedule::command('iibsom:verifications:clean')->name('verifications-clean')->dailyAt('03:45')->timezone('Africa/Mogadishu')->withoutOverlapping();
 
 // Paid boosts: a boost that ended goes back to a normal ad.
