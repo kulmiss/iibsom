@@ -83,6 +83,7 @@ Route::prefix('admin/api')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->middleware('admin.can:users.view');
         Route::get('/users/{user}', [UserController::class, 'show'])->middleware('admin.can:users.view');
         Route::post('/users/{user}/ban', [UserController::class, 'ban'])->middleware('admin.can:users.ban');
+        Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware(['feature:admin.delete_account', 'admin.can:users.delete']);
         Route::post('/users/{user}/unban', [UserController::class, 'unban'])->middleware('admin.can:users.ban');
         Route::post('/users/{user}/clear-flag', [UserController::class, 'clearFlag'])->middleware('admin.can:users.ban');
         // Paid boosts (Phase 2): receipt payments + ledger.

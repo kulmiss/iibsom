@@ -15,7 +15,7 @@ class ShopController extends Controller
     {
         $today = now('Africa/Mogadishu')->toDateString();
         $filter = in_array($request->query('filter'), ['waiting', 'active', 'ended'], true) ? $request->query('filter') : 'waiting';
-        $search = trim((string) $request->query('q', ''));
+        $search = trim(scalar_input($request->query('q')));
 
         $page = Shop::query()->with(['user:id,name,email,phone,verified_at,banned_at', 'city:id,name'])
             ->when($filter === 'waiting', fn ($q) => $q->whereNull('active_until'))

@@ -132,6 +132,22 @@ class AdminModerationTest extends AdminTestCase
         $this->getJson("/admin/api/ads/{$ad->id}")->assertOk(); // still visible to staff
     }
 
+    /** Bug hunt 2026-12-22: a title fixed by staff kept the old words in the ad's web address. */
+    public function test_staff_title_change_updates_the_web_address(): void
+    {
+        $this->asStaff();
+        $ad = Ad::factory()->live()->create(['title' => 'Toyota Hilux 2015 clean', 'slug' => 'toyota-hilux-2015-clean']);
+        $old = $ad->url();
+        $this->assertStringContainsString('toyota-hilux-2015-clean-'.$ad->id, $old);
+
+        $this->putJson("/admin/api/ads/{$ad->id}", ['title' => 'Toyota Land Cruiser 2015', 'description' => $ad->description, 'price' => 50])->assertOk();
+
+        $new = $ad->fresh()->url();
+        $this->assertStringContainsString('toyota-land-cruiser-2015-'.$ad->id, $new);
+        auth()->logout();
+        $this->get($old)->assertRedirect($new); // old links still work
+    }
+
     public function test_ban_user_hides_ads_and_blocks_phone(): void
     {
         $this->asStaff('moderator');

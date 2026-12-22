@@ -67,7 +67,8 @@ class SendSavedSearchAlerts extends Command
                     $sent++;
                 } catch (Throwable $e) {
                     $failed++; // checked_until stays: tomorrow tries again
-                    Log::error('saved_search_alert.failed', ['search' => $saved->id, 'error' => $e->getMessage()]);
+                    // Only the kind of error: a mail server's answer often holds the email address (no personal data in logs).
+                    Log::error('saved_search_alert.failed', ['search' => $saved->id, 'error' => class_basename($e)]);
                 }
             }
         });

@@ -22,6 +22,8 @@ class Catalog
 
     public const CITIES_KEY = 'iibsom.catalog.cities.v2';
 
+    public const HIDDEN_KEY = 'iibsom.catalog.hidden-categories.v1';
+
     public function __construct(private readonly Cache $cache) {}
 
     /** @return list<MainCategoryRow> */
@@ -67,6 +69,28 @@ class Catalog
         return feature('catalog.hide_empty') ? array_values(array_filter($children, fn (array $c) => $c['ads_count'] > 0)) : $children;
     }
 
+    /**
+     * Categories that are switched OFF (or whose main category is OFF). Their ads are left out of every public
+     * list (bug hunt 2026-12-22: they stayed in search, on home and in the sitemap but opened a 404).
+     * Usually empty, so the lists get no extra condition.
+     *
+     * @return list<int>
+     */
+    public function hiddenCategoryIds(): array
+    {
+        return $this->cache->remember(self::HIDDEN_KEY, config('iibsom.cache_ttl'), function () {
+            $live = [];
+            foreach ($this->categories() as $main) {
+                $live[$main['id']] = true;
+                foreach ($main['children'] as $child) {
+                    $live[$child['id']] = true;
+                }
+            }
+
+            return array_values(array_map('intval', Category::query()->pluck('id')->reject(fn ($id) => isset($live[$id]))->all()));
+        });
+    }
+
     /** @return list<CityRow> */
     public function cities(): array
     {
@@ -91,6 +115,7 @@ class Catalog
     {
         $this->cache->forget(self::CATEGORIES_KEY);
         $this->cache->forget(self::CITIES_KEY);
+        $this->cache->forget(self::HIDDEN_KEY);
         $everywhere ? PageCache::bump() : PageCache::listsChanged();
     }
 

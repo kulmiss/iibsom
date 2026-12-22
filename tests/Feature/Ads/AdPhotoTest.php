@@ -111,6 +111,21 @@ class AdPhotoTest extends TestCase
         $this->actingAs($this->seller)->postJson('/post-photos', ['photo' => UploadedFile::fake()->image('car.jpg', 800, 600)])->assertStatus(429);
     }
 
+    /**
+     * Bug hunt 2026-12-22: photos from forms that were never sent (tab closed, draft cleared) counted forever, so
+     * after 24 of them the seller could never add a photo again (and could not see or remove them).
+     */
+    public function test_old_unsent_photos_do_not_block_new_uploads(): void
+    {
+        Storage::fake('local');
+        Queue::fake();
+        foreach (range(1, 24) as $i) {
+            AdPhoto::create(['user_id' => $this->seller->id])->forceFill(['created_at' => now()->subDays(2)])->save();
+        }
+
+        $this->actingAs($this->seller)->postJson('/post-photos', ['photo' => UploadedFile::fake()->image('car.jpg', 800, 600)])->assertCreated();
+    }
+
     public function test_watermark_only_while_on_and_never_on_list_pictures(): void
     {
         $corner = function (string $path): array {

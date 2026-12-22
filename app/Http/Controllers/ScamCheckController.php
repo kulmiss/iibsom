@@ -24,7 +24,7 @@ class ScamCheckController extends Controller
 {
     public function show(Request $request): View
     {
-        $raw = trim((string) $request->query('phone', ''));
+        $raw = trim(scalar_input($request->query('phone')));
         $phone = $raw === '' ? null : SomaliPhone::normalize(mb_substr($raw, 0, 30));
 
         if ($raw !== '') {

@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * A mobile-money payment sent outside the site and proven by a receipt
  * (switch "boosts"). Staff approve it; approval writes the ledger.
  *
- * @property-read User $user
+ * @property-read User|null $user
  * @property-read Ad|null $ad
  * @property-read User|null $reviewer
  */

@@ -5,7 +5,9 @@ use App\Models\Ad;
 use App\Models\ContactMessage;
 use App\Models\InboxItem;
 use App\Models\ScamAppeal;
+use App\Support\Ads\AdCounters;
 use App\Support\Ads\AdStats;
+use App\Support\Cache\PageCache;
 use App\Support\Health\HealthChecker;
 use App\Support\Money\Boosts;
 use App\Support\Notify\Inbox;
@@ -66,9 +68,19 @@ Artisan::command('iibsom:ads:expire', function () {
         return 0;
     }
 
-    $count = Ad::where('status', AdStatus::Live)
-        ->whereNotNull('expires_at')->where('expires_at', '<=', now())
-        ->update(['status' => AdStatus::Expired->value, 'updated_at' => now()]);
+    $ended = fn () => Ad::where('status', AdStatus::Live)->whereNotNull('expires_at')->where('expires_at', '<=', now());
+    $places = $ended()->select(['id', 'category_id', 'city_id'])->get();
+    $count = 0;
+    foreach ($places->chunk(1000) as $chunk) { // after a long stop many ads can end at once
+        $count += $ended()->whereKey($chunk->modelKeys())->update(['status' => AdStatus::Expired->value, 'updated_at' => now()]);
+    }
+
+    // A plain update skips the model events: recount the home page numbers and drop the kept pages of these ads
+    // (bug hunt 2026-12-22: "Cars 3 ads" stayed while only 2 were live).
+    if ($count > 0) {
+        AdCounters::deferred(fn () => $places->each(fn (Ad $ad) => AdCounters::refreshFor($ad)));
+        $places->each(fn (Ad $ad) => PageCache::adChanged($ad->id));
+    }
 
     $this->info("Expired {$count} ads.");
 

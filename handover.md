@@ -1,6 +1,6 @@
 # Handover
 
-_Last updated: 2026-11-21 (PR 113)_
+_Last updated: 2026-12-22 (PR 117)_
 
 ## Current state
 - **PR 1 (foundation):** Laravel 13 base, Docker for local (port 8095), CI (tests on MySQL, Pint, Composer/npm audit, gitleaks, Docker build), project memory files. Public site shows a "coming soon" page.
@@ -74,6 +74,10 @@ _Last updated: 2026-11-21 (PR 113)_
 - **PR 109:** scam list = `Support\Safety\ScamNumbers` (cached list, `firstListed()`, `sendAdsToReview()`), models `ScamNumber`/`ScamAppeal`, guard in `Ad::booted()` (never goes live) + `Moderation::approve()` + `AdForm::validate()` + renew. Public `ScamCheckController`; admin `Admin\ScamNumberController` + `features/scam-numbers`. Watchdog `security.scam_numbers`.
 - **PR 110:** share picture = `Support\Share\ShareImage` (bump the number in `version()` after a design change) + `ShareImageController` (`/share/{id}-{version}-{lang}.jpg`, stateless). Files in storage/app/private/share; nightly prune.
 - **PR 111:** districts = `areas` (+ `needs_review`); `LocationSeeder::addMissing()` for running sites; filter scope `BrowseController::DISTRICT_ROOTS` + switch `search.districts_all`; admin `LocationController::moveArea/destroyArea`.
+- **PR 117 (deep bug hunt):** `DatabaseAdSearch::publicQuery()` leaves out categories that are OFF (`Catalog::hiddenCategoryIds()`, cached, flushed with the catalog); `DatabaseAdSearch::STOPWORDS` (InnoDB list) left out of FULLTEXT searches; `iibsom:ads:expire` recounts places + drops kept pages; `AdCounters::refreshCategory()` counts only sub categories that are ON; admin category move/switch recounts both mains, sub with ads can't become main; API POST /ads + /photos need `ads.posting`; unsent photo limit counts the last day only; mail failures log only the error kind; sitemap lists only city pages of cities that are ON; staff title edit updates the slug; `fields` must be an array.
+- **PR 116 (delete account):** `App\Support\Users\AccountEraser::erase()`, `DELETE /admin/api/users/{user}` (`users.delete`, `feature:admin.delete_account`), payments.user_id nullable (migration 2026_12_02_120000), admin user sheet → Delete account dialog. Tests: `DeleteAccountTest`.
+- **PR 115 (go-live prep):** docs/go-live-kulmiss.md (main + demo site on cPanel), `make-release --demo`, `config('iibsom.demo_phone')` / `DEMO_PHONE` → `DemoSeeder::demoPhone()`, `SomaliPhone::format()` keeps non-+252 numbers, Faker removed from DemoSeeder (not in the release). Rehearsed both sites from the zips in production/staging mode.
+- **PR 114 (bug hunt + speed):** `scalar_input()` helper for request values (never `(string) $request->query()`); `FuzzSweepTest` (`php artisan test --group=fuzz`, ~10 min); sitemap reads plain rows (`cursor()`); `HomeSections::trustedSellers()` cached per language; DemoSeeder runs `AdFilters::rebuildAll()`; `iibsom:filters:rebuild` bumps the page cache; dark-mode rule for `has-checked:`/`aria-pressed:`/`hover:` brand text; Symfony patch updates.
 - **PR 113 (demo data):** `DemoSeeder` makes `ADS` = 500 live ads, `PER_CATEGORY` = 3 per sub category (`plan()`), `pickPhotos()` always 1–3; `tools/download-demo-photos` has a Wikimedia Commons source (`commons()`, `commonsLicenceOk()`).
 - **PR 112:** `ImportTranslations` + `Support\Translations\ReviewRules` (checks, max length) + `LangFileWriter` (changes PHP lang files by tokens, comments kept). Export `--review` layout.
 

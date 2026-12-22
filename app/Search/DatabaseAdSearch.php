@@ -4,6 +4,7 @@ namespace App\Search;
 
 use App\Models\Ad;
 use App\Support\Cache\PageCache;
+use App\Support\Catalog;
 use App\Support\Search\AdFilters;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -149,14 +150,21 @@ class DatabaseAdSearch implements AdSearch
     }
 
     /**
-     * Live, not expired, demo only when "Show demo data" is ON.
+     * Live, not expired, demo only when "Show demo data" is ON, and not in a category that is switched OFF.
      *
      * @return Builder<Ad>
      */
     public static function publicQuery(): Builder
     {
-        return Ad::query()->live()->when(! feature('site.demo_data'), fn ($q) => $q->where('ads.is_demo', false));
+        $hidden = app(Catalog::class)->hiddenCategoryIds();
+
+        return Ad::query()->live()->when(! feature('site.demo_data'), fn ($q) => $q->where('ads.is_demo', false))
+            ->when($hidden !== [], fn ($q) => $q->whereNotIn('ads.category_id', $hidden));
     }
+
+    /** InnoDB's built-in stopword list (MySQL 8 and MariaDB): words the FULLTEXT index never holds. */
+    public const STOPWORDS = ['a', 'about', 'an', 'are', 'as', 'at', 'be', 'by', 'com', 'de', 'en', 'for', 'from', 'how', 'i', 'in', 'is', 'it',
+        'la', 'of', 'on', 'or', 'that', 'the', 'this', 'to', 'was', 'what', 'when', 'where', 'who', 'will', 'with', 'und', 'www'];
 
     /** @param  Builder<Ad>  $query */
     private function keyword(Builder $query, string $q): void
@@ -169,14 +177,18 @@ class DatabaseAdSearch implements AdSearch
             return;
         }
 
-        if (config('iibsom.search_fulltext') && DB::getDriverName() === 'mysql' && $words->every(fn ($w) => mb_strlen($w) >= 3)) {
+        // MySQL / MariaDB leave common English words out of the FULLTEXT index, so "+for*" can never match and
+        // "house for rent" found nothing (bug hunt 2026-12-22). Those words are dropped from the search; only
+        // common words left = the plain way below.
+        $indexed = $words->reject(fn ($w) => in_array($w, self::STOPWORDS, true))->values();
+        if ($indexed->isNotEmpty() && config('iibsom.search_fulltext') && DB::getDriverName() === 'mysql' && $indexed->every(fn ($w) => mb_strlen($w) >= 3)) {
             // +word* = every word must match (prefix), uses the FULLTEXT index.
-            $query->whereFullText(['title', 'description'], $words->map(fn ($w) => '+'.$w.'*')->implode(' '), ['mode' => 'boolean']);
+            $query->whereFullText(['title', 'description'], $indexed->map(fn ($w) => '+'.$w.'*')->implode(' '), ['mode' => 'boolean']);
 
             return;
         }
 
-        foreach ($words as $w) {
+        foreach ($indexed->isNotEmpty() ? $indexed : $words as $w) { // common words only when nothing else was typed
             $like = '%'.addcslashes($w, '%_').'%';
             $query->where(fn ($q) => $q->where('title', 'like', $like)->orWhere('description', 'like', $like));
         }

@@ -1,5 +1,7 @@
 # Put iibsom live on shared hosting (cPanel / DirectAdmin / Plesk)
 
+**Going live on iibsom.kulmiss.com with a demo site? Follow [go-live-kulmiss.md](go-live-kulmiss.md).**
+
 About 1 hour the first time. Read [hosting-modes.md](hosting-modes.md) for what changes in shared mode.
 
 ## What the host must have
@@ -64,10 +66,10 @@ php artisan key:generate --force
 php artisan migrate --seed --force      # tables + Somalia places + categories + pages (no demo data)
 php artisan storage:link
 php artisan optimize                    # caches config, routes and views = faster
-php artisan iibsom:staff you@iibsom.com # your Super Admin account (prints a one-time password)
+php artisan iibsom:staff you@iibsom.com # your Super Admin account (asks you to type a password)
 php artisan iibsom:health               # everything should be OK
 ```
-**Without SSH:** Panel → Cron Jobs → add each command once as a one-time job (`cd ~/iibsom && php artisan ...`), wait a minute, then remove it. Ask the host to run them if that's easier.
+**Without SSH:** Panel → Cron Jobs → add each command once as a one-time job (`cd ~/iibsom && php artisan ...`), wait a minute, then remove it. This does not work for `iibsom:staff` (it asks you to type a password): use cPanel → **Terminal**, or ask the host.
 
 ## 6. Cron job (required)
 Panel → **Cron Jobs** → every minute (`* * * * *`):

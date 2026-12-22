@@ -11,11 +11,11 @@ final class SearchRequest
     public static function basic(Request $request): array
     {
         return [
-            'q' => $request->filled('q') ? $request->string('q')->trim()->toString() : null,
+            'q' => $request->filled('q') ? str(scalar_input($request->input('q')))->trim()->toString() : null,
             'min' => $request->filled('min') ? $request->integer('min') : null,
             'max' => $request->filled('max') ? $request->integer('max') : null,
-            'condition' => $request->filled('condition') ? $request->string('condition')->toString() : null,
-            'sort' => $request->filled('sort') ? $request->string('sort')->toString() : 'newest',
+            'condition' => $request->filled('condition') ? scalar_input($request->input('condition')) : null,
+            'sort' => $request->filled('sort') ? scalar_input($request->input('sort')) : 'newest',
         ];
     }
 

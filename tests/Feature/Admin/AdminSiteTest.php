@@ -81,7 +81,8 @@ class AdminSiteTest extends AdminTestCase
         Storage::fake('public');
         $this->asStaff();
 
-        foreach (['javascript:alert(1)', 'http://evil.test', 'data:text/html,x'] as $bad) {
+        // '//evil.test' and '/\\evil.test' look like a path but browsers open another site (bug hunt 2026-12-02).
+        foreach (['javascript:alert(1)', 'http://evil.test', 'data:text/html,x', '//evil.test', '/\\evil.test'] as $bad) {
             $this->post('/admin/api/banners', ['title_en' => 'X', 'link_url' => $bad, 'image' => UploadedFile::fake()->image('b.jpg', 1600, 500)], ['Accept' => 'application/json'])
                 ->assertUnprocessable();
         }

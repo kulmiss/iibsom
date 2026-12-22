@@ -117,3 +117,14 @@ if (! function_exists('mdate')) {
         return $date === null ? '' : Carbon\Carbon::instance($date)->timezone('Africa/Mogadishu')->translatedFormat($format);
     }
 }
+
+if (! function_exists('scalar_input')) {
+    /**
+     * A request value as text. A value sent as a list (?q[]=x) becomes the default instead of crashing
+     * with "Array to string conversion" (bug hunt, 2026-12-02).
+     */
+    function scalar_input(mixed $value, string $default = ''): string
+    {
+        return is_scalar($value) ? (string) $value : $default;
+    }
+}

@@ -36,5 +36,13 @@ class FullTextSearchTest extends TestCase
         $this->assertSame(['Toyota Land Cruiser V8'], $search->search(['q' => 'cruiser'])->pluck('title')->all());
         $this->assertSame(['Toyota Land Cruiser V8'], $search->search(['q' => 'toyo diesel'])->pluck('title')->all());
         $this->assertSame([], $search->search(['q' => 'toyota petrol'])->pluck('title')->all());
+
+        // Bug hunt 2026-12-22: MySQL skips common words ("for", "with", "the", "in"…) in its index, so
+        // "+for*" matched nothing and "house for rent" showed "No results". They are left out of the search now.
+        $this->assertSame(['Toyota Land Cruiser V8'], $search->search(['q' => 'toyota for'])->pluck('title')->all());
+        $this->assertSame(['Toyota Land Cruiser V8'], $search->search(['q' => 'the cruiser with diesel'])->pluck('title')->all());
+        $this->assertSame(['Suzuki Swift small'], $search->search(['q' => 'swift in'])->pluck('title')->all());
+        // Only common words: searched the plain way (still finds the ads that have them).
+        $this->assertSame(['Suzuki Swift small'], $search->search(['q' => 'on'])->pluck('title')->all());
     }
 }

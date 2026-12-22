@@ -173,6 +173,10 @@ class AdController extends Controller
             'price' => $data['price'] ?? null,
             'price_negotiable' => (bool) ($data['price_negotiable'] ?? false),
         ]);
+        // The web address follows the title, like a seller's own edit (old links redirect; bug hunt 2026-12-22).
+        if ($ad->isDirty('title')) {
+            $ad->slug = Str::limit(Str::slug($ad->title), 100, '') ?: 'ad';
+        }
         // Staff edits of a live ad are the new approved version (not "edited by the seller").
         if ($ad->status === AdStatus::Live) {
             $ad->approved_snapshot = AdSnapshot::take($ad);
