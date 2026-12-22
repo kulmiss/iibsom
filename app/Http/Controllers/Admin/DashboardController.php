@@ -21,23 +21,27 @@ use Illuminate\Support\Facades\DB;
  */
 class DashboardController extends Controller
 {
+    private const TZ = 'Africa/Mogadishu';
+
     public function __invoke(): JsonResponse
     {
         $demo = feature('site.demo_data');
+        // Days are Somalia days (bug hunt 2026-12-22: London days put 00:00–03:00 in "yesterday").
         $now = CarbonImmutable::now();
+        $todayStart = CarbonImmutable::now(self::TZ)->startOfDay()->utc(); // saved times are UTC
         $ads = fn (): Builder => Ad::query()->when(! $demo, fn ($q) => $q->where('is_demo', false));
         $users = fn (): Builder => User::query()->where('role', User::CUSTOMER)->when(! $demo, fn ($q) => $q->where('is_demo', false));
 
         return response()->json([
             'includes_demo' => $demo,
             'cards' => [
-                'ads_today' => $ads()->where('created_at', '>=', $now->startOfDay())->count(),
+                'ads_today' => $ads()->where('created_at', '>=', $todayStart)->count(),
                 'ads_week' => $ads()->where('created_at', '>=', $now->subDays(7))->count(),
                 'ads_month' => $ads()->where('created_at', '>=', $now->subDays(30))->count(),
                 // Without demo ads, the live-ad counters on cities already hold the answer (no scan of all ads).
                 'ads_live' => $demo ? $ads()->where('status', AdStatus::Live)->count() : (int) City::sum('ads_count'),
                 'ads_pending' => $ads()->where('status', AdStatus::Pending)->count(),
-                'users_today' => $users()->where('created_at', '>=', $now->startOfDay())->count(),
+                'users_today' => $users()->where('created_at', '>=', $todayStart)->count(),
                 'users_week' => $users()->where('created_at', '>=', $now->subDays(7))->count(),
                 'users_total' => $users()->count(),
                 'reports_waiting' => Report::query()->where('status', 'waiting')->when(! $demo, fn ($q) => $q->where('is_demo', false))->count(),
@@ -75,13 +79,16 @@ class DashboardController extends Controller
      */
     private function daily(Builder $ads, Builder $users, int $days): array
     {
-        $from = now()->subDays($days - 1)->startOfDay();
-        $adCounts = $ads->where('created_at', '>=', $from)->selectRaw('DATE(created_at) as d, count(*) as c')->groupBy('d')->pluck('c', 'd');
-        $userCounts = $users->where('created_at', '>=', $from)->selectRaw('DATE(created_at) as d, count(*) as c')->groupBy('d')->pluck('c', 'd');
+        $from = CarbonImmutable::now(self::TZ)->subDays($days - 1)->startOfDay();
+        $since = $from->utc();
+        // Saved times are UTC; Mogadishu is always UTC+3 (no summer time), so the Somali day is the UTC time + 3 h.
+        $day = 'DATE(DATE_ADD(created_at, INTERVAL 3 HOUR)) as d, count(*) as c';
+        $adCounts = $ads->where('created_at', '>=', $since)->selectRaw($day)->groupBy('d')->pluck('c', 'd');
+        $userCounts = $users->where('created_at', '>=', $since)->selectRaw($day)->groupBy('d')->pluck('c', 'd');
 
         $rows = [];
         for ($i = 0; $i < $days; $i++) {
-            $d = $from->copy()->addDays($i)->toDateString();
+            $d = $from->addDays($i)->toDateString();
             $rows[] = ['date' => $d, 'ads' => (int) ($adCounts[$d] ?? 0), 'users' => (int) ($userCounts[$d] ?? 0)];
         }
 
