@@ -46,17 +46,22 @@ class SitemapController extends Controller
             // Plain rows, read one by one (bug hunt 2026-12-02): a model per ad needed ~200 MB with 100k ads.
             $categories = Category::query()->with('parent:id,enabled')->get(['id', 'slug', 'parent_id', 'enabled'])->keyBy('id');
             $cities = City::query()->pluck('slug', 'id');
+            // Lists exist only for cities that are ON (an ad in a city switched OFF keeps its own page; bug hunt 2026-12-22).
+            $liveCities = array_flip(array_column($catalog->cities(), 'id'));
             DatabaseAdSearch::publicQuery()->toBase()
                 ->latest('ads.published_at')->limit(45000)
                 ->select(['ads.id', 'ads.slug', 'ads.category_id', 'ads.city_id', 'ads.fields', 'ads.updated_at'])
                 ->cursor()
-                ->each(function (object $ad) use (&$urls, &$landing, &$brands, $categories, $cities) {
+                ->each(function (object $ad) use (&$urls, &$landing, &$brands, $categories, $cities, $liveCities) {
                     $category = $categories->get($ad->category_id);
                     $city = $cities->get($ad->city_id);
                     if ($category === null || $city === null || ! $category->isLive()) {
                         return;
                     }
                     $urls[] = ['loc' => url("/{$category->slug}/{$city}/{$ad->slug}-{$ad->id}"), 'lastmod' => $ad->updated_at !== null ? Carbon::parse($ad->updated_at)->toAtomString() : null];
+                    if (! isset($liveCities[$ad->city_id])) {
+                        return;
+                    }
                     $landing["/{$category->slug}/{$city}"] = true;
                     $fields = is_string($ad->fields) ? json_decode($ad->fields, true) : null;
                     $brand = is_array($fields) ? ($fields['brand'] ?? null) : null;
