@@ -14,7 +14,9 @@ use App\Support\Features\FeatureManager;
 use App\Support\Settings\SettingsManager;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use RuntimeException;
 use Tests\TestCase;
 
 class SavedSearchesTest extends TestCase
@@ -186,6 +188,20 @@ class SavedSearchesTest extends TestCase
         $this->assertStringContainsString('xayeysiis cusub', $html);
         $this->assertStringContainsString('See them all', $html);
         $this->assertStringContainsString(url('/account/searches'), $html);
+    }
+
+    /** Bug hunt 2026-12-22: a failed email wrote the mail server's answer (with the buyer's email) into the log. */
+    public function test_a_failed_email_logs_no_email_address(): void
+    {
+        $this->on();
+        $search = $this->saveToyotaSearch();
+        $this->travel(1)->minutes();
+        $this->car('Toyota Hilux new', ['price' => 8000]);
+        Mail::shouldReceive('to')->andThrow(new RuntimeException('550 5.1.1 <buyer@iibsom.test>: Recipient address rejected'));
+        Log::shouldReceive('error')->once()->withArgs(fn (string $message, array $context) => $message === 'saved_search_alert.failed'
+            && $context['search'] === $search->id && ! str_contains((string) json_encode($context), 'buyer@iibsom.test'));
+
+        $this->artisan('iibsom:saved-search-alerts')->assertFailed();
     }
 
     public function test_banned_users_off_categories_and_off_switch_get_nothing(): void
