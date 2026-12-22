@@ -44,3 +44,9 @@ Full ASVS level 2 review: see **SECURITY_REPORT.md** in the project root. Fixed 
 
 ## Scam number list (PR 109)
 Staff only, with a reason and proof; never automatic. Public pages show only the number and "Reported for scams" — never a name, the proof, or who marked it (`/check-number` is noindex). Review requests store only the message and an optional contact (deleted 30 days after the decision); rate limits use the keyed IP hash in the cache. The watchdog alert carries a count only.
+
+## Delete account (PR 116)
+The Privacy page promises: "contact us and we will remove your account". Admin → Users → a user → **Delete account** (Super Admin only, permission `users.delete`, switch `admin.delete_account`). Staff type the user's email to confirm. Customers only, never staff.
+Deleted for good: the user, their ads (also deleted ones) with all photo files and original uploads, chats and messages, saved ads, saved searches, follows, ratings they gave and got, reports they sent, notifications, API keys, shop with logo, ID photos (encrypted files), sign-in sessions, password-reset links and contact-form messages from their email.
+Kept without the person: payments (amount, date, status) stay in the money books with `user_id` empty and no receipt photo. Old activity-log lines about them become "Account #id (deleted)". The new line says only "Deleted account #id (N ads)". A blocked phone number or a scam-list number stays (safety lists).
+

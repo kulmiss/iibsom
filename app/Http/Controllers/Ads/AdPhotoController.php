@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
  */
 class AdPhotoController extends Controller
 {
-    /** Max photos waiting to be attached to an ad, per user (stops abuse). */
+    /** Max photos waiting to be attached to an ad, per user and day (stops abuse). */
     private const MAX_UNATTACHED = 24;
 
     public function store(Request $request): JsonResponse
@@ -27,7 +27,10 @@ class AdPhotoController extends Controller
         ]);
 
         $user = $this->authUser($request);
-        abort_if(AdPhoto::where('user_id', $user->id)->whereNull('ad_id')->count() >= self::MAX_UNATTACHED, 429, __('ads.photos.too_many'));
+        // Only photos of the last day count: photos of a form that was never sent must not block the seller for ever
+        // (bug hunt 2026-12-22). A spammer still gets at most 24 a day.
+        $waiting = AdPhoto::where('user_id', $user->id)->whereNull('ad_id')->where('created_at', '>=', now()->subDay())->count();
+        abort_if($waiting >= self::MAX_UNATTACHED, 429, __('ads.photos.too_many'));
 
         $file = $request->file('photo');
         $path = $file->storeAs('uploads/'.$user->id, Str::uuid().'.'.$file->extension(), 'local');

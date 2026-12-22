@@ -175,8 +175,13 @@ jobs:
           php artisan iib:demo-reset --force
           php artisan tinker --execute='app(App\Support\Settings\SettingsManager::class)->set("languages.enabled", ["en", "so"]);'
           php artisan storage:link
-          php artisan serve --port=8095 > /tmp/serve.log 2>&1 &
+          # Like the live server: nginx with gzip in front (bug hunt 2026-12-02). Without it the ad page
+          # scored 0.69–0.87 at random; the live site compresses pages 5–10 times.
+          php artisan serve --port=8099 > /tmp/serve.log 2>&1 &
+          sed -e "s#__ROOT__#$PWD#" -e "s#__USER__#$USER#" tools/nginx-lighthouse.conf > /tmp/nginx-lh.conf
+          sudo nginx -c /tmp/nginx-lh.conf
           sleep 3
+          curl -sf -o /dev/null -H 'Accept-Encoding: gzip' -w 'home %{http_code}, %{size_download} bytes\n' http://localhost:8095/
       - name: Lighthouse (home, category, search, page, ad)
         run: bash tools/lighthouse http://localhost:8095
       - name: Keep the reports

@@ -74,7 +74,7 @@ class ChatController extends Controller
         }
 
         // Quick question (switch "chat.quick_replies"): put the words in the box; the buyer still taps Send.
-        $quick = (string) $request->input('quick');
+        $quick = scalar_input($request->input('quick'));
         $params = ['conversation' => $conversation->id];
         if ($offer !== null) {
             $params['offer'] = $offer;

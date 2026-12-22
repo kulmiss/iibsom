@@ -12,6 +12,11 @@ brand=$(curl -sf "$base/cars/mogadishu" | grep -o "href=\"$base/cars/mogadishu/[
 [ -n "$brand" ] && urls+=("$brand")
 # Somali pages too, when Somali is ON (the language switch only shows then).
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$base/so")" = "200" ] && urls+=("$base/so")
+# Warm-up (bug hunt 2026-12-22): the first page tested ran on a cold browser and machine and scored 0.78–0.84
+# while the same page scores 0.99–1.0 warm. Each page is opened once first, and each is measured 3 times;
+# the middle run counts (same limits).
+for u in "${urls[@]}"; do curl -s -o /dev/null -H 'Accept-Encoding: gzip' "$u" || true; done
+npx --yes lighthouse@12 "$base/" --quiet --only-categories=performance --chrome-flags="--headless=new --no-sandbox" --output=json --output-path=/dev/null >/dev/null 2>&1 || true
 args=()
 for u in "${urls[@]}"; do args+=(--collect.url="$u"); done
 npx --yes @lhci/cli@0.14 autorun --config=lighthouserc.json "${args[@]}"

@@ -47,6 +47,7 @@ class AdForm
             'area_id' => ['nullable', 'integer', Rule::exists('areas', 'id')->where('city_id', (int) $request->input('city_id'))->where('enabled', true)],
             'photos' => ['nullable', 'array', 'max:'.setting('ads.max_photos')],
             'photos.*' => ['integer', 'distinct'],
+            'fields' => ['nullable', 'array'], // the details: a list (plain text crashed the page, bug hunt 2026-12-22)
         ] + FieldRules::rules($category), [], [
             'title' => __('ads.form.title'),
             'description' => __('ads.form.description'),

@@ -132,6 +132,36 @@ class AdminModerationTest extends AdminTestCase
         $this->getJson("/admin/api/ads/{$ad->id}")->assertOk(); // still visible to staff
     }
 
+    /** Bug hunt 2026-12-22: a title fixed by staff kept the old words in the ad's web address. */
+    public function test_staff_title_change_updates_the_web_address(): void
+    {
+        $this->asStaff();
+        $ad = Ad::factory()->live()->create(['title' => 'Toyota Hilux 2015 clean', 'slug' => 'toyota-hilux-2015-clean']);
+        $old = $ad->url();
+        $this->assertStringContainsString('toyota-hilux-2015-clean-'.$ad->id, $old);
+
+        $this->putJson("/admin/api/ads/{$ad->id}", ['title' => 'Toyota Land Cruiser 2015', 'description' => $ad->description, 'price' => 50])->assertOk();
+
+        $new = $ad->fresh()->url();
+        $this->assertStringContainsString('toyota-land-cruiser-2015-'.$ad->id, $new);
+        auth()->logout();
+        $this->get($old)->assertRedirect($new); // old links still work
+    }
+
+    /** Bug hunt 2026-12-22: staff could save an ad with no price that is not "Negotiable" (the card showed no price at all). */
+    public function test_staff_edit_needs_a_price_or_negotiable_like_the_seller_form(): void
+    {
+        $this->asStaff();
+        $ad = Ad::factory()->live()->create(['price' => 500, 'price_negotiable' => false]);
+
+        $this->putJson("/admin/api/ads/{$ad->id}", ['title' => $ad->title, 'description' => $ad->description, 'price' => null, 'price_negotiable' => false])
+            ->assertUnprocessable()->assertJsonValidationErrors('price');
+        $this->assertSame(500, $ad->fresh()->price);
+
+        $this->putJson("/admin/api/ads/{$ad->id}", ['title' => $ad->title, 'description' => $ad->description, 'price' => null, 'price_negotiable' => true])->assertOk();
+        $this->assertNull($ad->fresh()->price);
+    }
+
     public function test_ban_user_hides_ads_and_blocks_phone(): void
     {
         $this->asStaff('moderator');

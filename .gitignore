@@ -29,4 +29,5 @@ dump.rdb
 /public/admin-app
 /admin/node_modules
 iibsom-release-*.zip
+iibsom-demo-release-*.zip
 .lighthouseci/

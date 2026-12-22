@@ -25,6 +25,11 @@
     .btn-sell {
         @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-accent-500 px-4 py-2 text-sm font-bold text-stone-900 shadow-sm hover:bg-accent-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500;
     }
+    /* A full-width button may wrap: with large text on a small phone "Show phone number" made the page
+       scroll sideways (bug hunt 2026-12-22). Short buttons still stay on one line. */
+    .btn-sell.w-full {
+        @apply text-center whitespace-normal;
+    }
     .btn-chip {
         @apply inline-flex items-center gap-1 rounded-lg bg-(--surface) px-3 py-1.5 font-medium ring-1 ring-stone-300 hover:bg-stone-50;
     }
@@ -62,6 +67,11 @@
     }
     .form-input {
         @apply block w-full rounded-lg border border-stone-300 bg-(--surface) px-3 py-2.5 text-stone-900 focus:border-brand-600 focus:ring-2 focus:ring-brand-200 focus:outline-none;
+    }
+    /* WebKit (Safari) lets a long option's text spill past the box with large text, so the page scrolled
+       sideways (Contact page, bug hunt 2026-12-22). Paint containment keeps it inside; the box looks the same. */
+    select.form-input {
+        contain: paint;
     }
     .form-help {
         @apply mt-1 text-xs text-stone-500;
@@ -179,6 +189,8 @@ body *::-webkit-scrollbar { display: none; }
     .card-save:not([aria-pressed='true']) { background-color: color-mix(in oklab, var(--surface) 95%, transparent); } /* PR 112: same as bg-white/95 */
 }
 :root[data-theme='dark'] :is(.text-brand-700, .text-brand-800, .text-brand-900, .prose-iibsom a) { color: #8ab8f2; }
+/* The same light blue for the "chosen" and "pressed" states (bug hunt 2026-12-02: dark blue on the dark tint was hard to read). */
+:root[data-theme='dark'] :is(.has-checked\:text-brand-800:has(:checked), .aria-pressed\:text-brand-700[aria-pressed='true'], .aria-pressed\:text-brand-800[aria-pressed='true'], .hover\:text-brand-700:hover) { color: #8ab8f2; }
 :root[data-theme='dark'] .text-red-700, :root[data-theme='dark'] .text-red-600 { color: #fca5a5; }
 :root[data-theme='dark'] .text-emerald-600, :root[data-theme='dark'] .text-green-700 { color: #6ee7b7; }
 :root[data-theme='dark'] .text-orange-600, :root[data-theme='dark'] .text-orange-700 { color: #fdba74; }

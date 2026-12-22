@@ -54,7 +54,10 @@ final class Inbox
     /** Unread count for the bell (stops counting at 100). */
     public static function unread(User $user): int
     {
-        return DB::table('inbox_items')->where('user_id', $user->id)->whereNull('read_at')->limit(100)->count();
+        // The limit must sit inside: on a plain COUNT a LIMIT does nothing (bug hunt 2026-12-22).
+        $first100 = DB::table('inbox_items')->select('id')->where('user_id', $user->id)->whereNull('read_at')->limit(100);
+
+        return DB::query()->fromSub($first100, 'unread')->count();
     }
 
     /**

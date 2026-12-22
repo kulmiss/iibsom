@@ -50,6 +50,28 @@ class BrowseTest extends TestCase
         $this->get('/cars')->assertNotFound();
     }
 
+    /** Bug hunt 2026-12-22: ads of a category switched OFF stayed in search, on home and in the sitemap, but opened a 404. */
+    public function test_ads_of_a_category_switched_off_are_not_listed_anywhere(): void
+    {
+        $ad = $this->car(['title' => 'Toyota Vitz hidden test']);
+        $this->get('/search?q=vitz')->assertSee('Toyota Vitz hidden test');
+
+        $this->cars->update(['enabled' => false]);
+
+        $this->get($ad->url())->assertNotFound();
+        $this->get('/search?q=vitz')->assertOk()->assertDontSee('Toyota Vitz hidden test');
+        $this->get('/search')->assertOk()->assertDontSee('Toyota Vitz hidden test');
+        $this->get('/')->assertOk()->assertDontSee('Toyota Vitz hidden test');
+        $this->get('/sitemap.xml')->assertOk()->assertDontSee('toyota-vitz-hidden-test');
+
+        // A main category switched OFF hides its sub categories' ads too; ON again = back.
+        $this->cars->update(['enabled' => true]);
+        $this->cars->parent->update(['enabled' => false]);
+        $this->get('/search?q=vitz')->assertDontSee('Toyota Vitz hidden test');
+        $this->cars->parent->update(['enabled' => true]);
+        $this->get('/search?q=vitz')->assertSee('Toyota Vitz hidden test');
+    }
+
     public function test_city_page_needs_a_live_city(): void
     {
         $this->get('/cars/mogadishu')->assertOk();

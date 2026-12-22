@@ -15,7 +15,7 @@ class BlockedPhoneController extends Controller
     public function index(Request $request): JsonResponse
     {
         $page = BlockedPhone::with('blocker:id,name')
-            ->when($request->search, fn ($q, $s) => $q->where('phone', 'like', '%'.preg_replace('/\D/', '', $s).'%'))
+            ->when(scalar_input($request->query('search')), fn ($q, $s) => $q->where('phone', 'like', '%'.preg_replace('/\D/', '', $s).'%'))
             ->latest('id')->paginate($request->integer('per_page', 20));
 
         return response()->json([

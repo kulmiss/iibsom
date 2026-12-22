@@ -27,7 +27,7 @@ type PaymentRow = {
   reviewed_at: string | null
   reviewer: string | null
   ad: { id: number; title: string } | null
-  user: { id: number; name: string; phone: string | null; email: string }
+  user: { id: number; name: string; phone: string | null; email: string } | null
 }
 type ListResponse = { data: PaymentRow[]; total: number; last_page: number; pending: number; test_mode: boolean }
 type Summary = { real: Record<string, number>; test: Record<string, number>; unbalanced: number }
@@ -117,7 +117,7 @@ export function Payments() {
                 {p.method_label} · <span className='font-mono'>{p.reference}</span>
               </p>
               <p className='text-sm text-muted-foreground'>
-                {p.user.name} · {p.user.phone ?? p.user.email}
+                {p.user ? `${p.user.name} · ${p.user.phone ?? p.user.email}` : 'Deleted account'}
               </p>
               <p className='truncate text-sm text-muted-foreground'>Ad: {p.ad?.title ?? '(deleted)'}</p>
               <p className='text-xs text-muted-foreground'>

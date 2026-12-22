@@ -5,6 +5,7 @@ namespace Tests\Feature\Admin;
 use App\Models\Ad;
 use App\Models\User;
 use App\Support\Features\FeatureManager;
+use Illuminate\Support\Carbon;
 
 class AdminPermissionsTest extends AdminTestCase
 {
@@ -42,6 +43,21 @@ class AdminPermissionsTest extends AdminTestCase
         $this->assertFalse($data['includes_demo']);
         $this->assertNotEmpty($data['top_categories']);
         $this->assertSame('Mogadishu', $data['top_cities'][0]['name']);
+    }
+
+    /** Bug hunt 2026-12-22: "today" and the daily chart used London (UTC) days, so 00:00–03:00 in Somalia counted as yesterday. */
+    public function test_dashboard_days_are_mogadishu_days(): void
+    {
+        $this->asStaff();
+        $this->travelTo(Carbon::parse('2026-12-22 01:00', 'Africa/Mogadishu'));
+        Ad::factory()->create(['created_at' => Carbon::parse('2026-12-22 00:30', 'Africa/Mogadishu')->utc()]); // today in Somalia
+        Ad::factory()->create(['created_at' => Carbon::parse('2026-12-21 23:00', 'Africa/Mogadishu')->utc()]); // yesterday
+
+        $data = $this->getJson('/admin/api/dashboard')->assertOk()->json();
+
+        $this->assertSame(1, $data['cards']['ads_today']);
+        $this->assertSame(['date' => '2026-12-22', 'ads' => 1], array_intersect_key(end($data['chart']), ['date' => 1, 'ads' => 1]));
+        $this->assertSame(1, $data['chart'][88]['ads']); // 21 Dec
     }
 
     public function test_dashboard_includes_demo_when_switched_on(): void

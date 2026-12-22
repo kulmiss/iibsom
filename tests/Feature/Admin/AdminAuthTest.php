@@ -81,6 +81,20 @@ class AdminAuthTest extends AdminTestCase
         $this->assertTrue(AdminActivity::where('action', 'staff.signed_in')->exists());
     }
 
+    /** Bug hunt 2026-12-22: a code seen over someone's shoulder (or copied) worked a second time within its 30 seconds. */
+    public function test_an_app_code_works_only_once(): void
+    {
+        $user = $this->staff();
+        $code = (new Google2FA)->getCurrentOtp($user->two_factor_secret);
+        $this->postJson('/admin/api/login', ['email' => $user->email, 'password' => 'correct-horse-battery-9']);
+        $this->postJson('/admin/api/2fa/verify', ['code' => $code])->assertOk();
+        $this->postJson('/admin/api/logout')->assertOk();
+
+        $this->postJson('/admin/api/login', ['email' => $user->email, 'password' => 'correct-horse-battery-9'])->assertOk();
+        $this->postJson('/admin/api/2fa/verify', ['code' => $code])->assertUnprocessable()->assertJsonValidationErrors('code');
+        $this->getJson('/admin/api/me')->assertUnauthorized();
+    }
+
     public function test_recovery_code_works_once(): void
     {
         $user = $this->staff();

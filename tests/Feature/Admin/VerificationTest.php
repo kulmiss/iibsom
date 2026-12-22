@@ -10,6 +10,7 @@ use App\Models\VerificationRequest;
 use App\Support\Features\FeatureManager;
 use App\Support\Settings\SettingsManager;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 
@@ -72,6 +73,21 @@ class VerificationTest extends AdminTestCase
         $this->actingAs($this->seller)->get('/account/verify')->assertSee('We are checking your ID.');
         // Only one request at a time.
         $this->send();
+        $this->assertSame(1, VerificationRequest::count());
+    }
+
+    /** Bug hunt 2026-12-22: a double tap sent while the first send was still running made two waiting requests. */
+    public function test_a_second_send_at_the_same_time_is_refused(): void
+    {
+        Storage::fake('local');
+        $lock = Cache::lock('verify-send:'.$this->seller->id, 30);
+        $this->assertTrue($lock->get()); // the first send is still running
+
+        $this->send()->assertRedirect('/account/verify');
+        $this->assertSame(0, VerificationRequest::count());
+
+        $lock->release();
+        $this->send()->assertRedirect('/account/verify');
         $this->assertSame(1, VerificationRequest::count());
     }
 

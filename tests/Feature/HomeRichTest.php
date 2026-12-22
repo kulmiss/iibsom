@@ -199,6 +199,26 @@ class HomeRichTest extends TestCase
         $this->assertNotNull($noAds->id);
     }
 
+    /** Bug hunt 2026-12-02: the only home part not kept 10 minutes; ~300 ms with 100k ads. Ban/verify still show at once. */
+    public function test_trusted_sellers_are_kept_like_the_other_home_parts(): void
+    {
+        $good = User::factory()->completed()->create(['name' => 'Hodan Verified', 'verified_at' => now()]);
+        $this->ad(['user_id' => $good->id]);
+        $this->switch('verified_badge', true);
+        $this->assertSame('Hodan Verified', HomeSections::trustedSellers()[0]['name']);
+
+        DB::enableQueryLog();
+        HomeSections::trustedSellers();
+        $this->assertSame([], array_filter(DB::getQueryLog(), fn ($q) => str_contains($q['query'], 'verified_at')));
+        app()->setLocale('so'); // links are per language
+        $this->assertStringContainsString('/so/', HomeSections::trustedSellers()[0]['url']);
+        app()->setLocale('en');
+
+        $good->forceFill(['banned_at' => now()])->save();
+        PageCache::bump(); // what admin → ban does
+        $this->assertSame([], HomeSections::trustedSellers());
+    }
+
     // ---- Install card ----
 
     public function test_install_card_is_in_the_page_hidden_until_the_phone_offers_it(): void

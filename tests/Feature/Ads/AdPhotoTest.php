@@ -3,9 +3,11 @@
 namespace Tests\Feature\Ads;
 
 use App\Jobs\ProcessAdPhoto;
+use App\Models\Ad;
 use App\Models\AdPhoto;
 use App\Models\User;
 use App\Support\Features\FeatureManager;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
@@ -111,6 +113,21 @@ class AdPhotoTest extends TestCase
         $this->actingAs($this->seller)->postJson('/post-photos', ['photo' => UploadedFile::fake()->image('car.jpg', 800, 600)])->assertStatus(429);
     }
 
+    /**
+     * Bug hunt 2026-12-22: photos from forms that were never sent (tab closed, draft cleared) counted forever, so
+     * after 24 of them the seller could never add a photo again (and could not see or remove them).
+     */
+    public function test_old_unsent_photos_do_not_block_new_uploads(): void
+    {
+        Storage::fake('local');
+        Queue::fake();
+        foreach (range(1, 24) as $i) {
+            AdPhoto::create(['user_id' => $this->seller->id])->forceFill(['created_at' => now()->subDays(2)])->save();
+        }
+
+        $this->actingAs($this->seller)->postJson('/post-photos', ['photo' => UploadedFile::fake()->image('car.jpg', 800, 600)])->assertCreated();
+    }
+
     public function test_watermark_only_while_on_and_never_on_list_pictures(): void
     {
         $corner = function (string $path): array {
@@ -146,5 +163,28 @@ class AdPhotoTest extends TestCase
         $this->assertGreaterThan($plainLarge + 5, $markedLarge, 'Large photo has the light mark.');
         $this->assertGreaterThan($plainLarge + 5, $markedMedium, 'Middle size too.');
         $this->assertEqualsWithDelta($plainThumb, $markedThumb, 1.0, 'List pictures stay clean.');
+    }
+
+    /** Owner 2026-12-22: photos uploaded but never used in an ad are deleted after 30 days (files too). */
+    public function test_unused_photos_are_deleted_after_30_days(): void
+    {
+        Storage::fake('local');
+        Storage::fake('photos');
+        $old = AdPhoto::create(['user_id' => $this->seller->id, 'upload_path' => 'uploads/1/old.jpg']);
+        $old->forceFill(['created_at' => now()->subDays(31)])->save();
+        Storage::disk('local')->put('uploads/1/old.jpg', 'x');
+        $recent = AdPhoto::create(['user_id' => $this->seller->id]);
+        $recent->forceFill(['created_at' => now()->subDays(29)])->save();
+        $used = Ad::factory()->live()->create(['user_id' => $this->seller->id]);
+        $inAd = AdPhoto::create(['user_id' => $this->seller->id, 'ad_id' => $used->id]);
+        $inAd->forceFill(['created_at' => now()->subDays(90)])->save();
+
+        $this->artisan('iibsom:photos:clean')->expectsOutputToContain('Deleted 1')->assertSuccessful();
+
+        $this->assertNull($old->fresh());
+        Storage::disk('local')->assertMissing('uploads/1/old.jpg');
+        $this->assertNotNull($recent->fresh());
+        $this->assertNotNull($inAd->fresh());
+        $this->assertTrue(collect(app(Schedule::class)->events())->contains(fn ($e) => str_contains((string) $e->command, 'iibsom:photos:clean')));
     }
 }

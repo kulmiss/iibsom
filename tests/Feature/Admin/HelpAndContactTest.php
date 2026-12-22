@@ -12,6 +12,7 @@ use App\Support\Features\FeatureManager;
 use App\Support\Safety\GuestReports;
 use App\Support\Settings\SettingsManager;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Support\Carbon;
 
 class HelpAndContactTest extends AdminTestCase
 {
@@ -80,6 +81,18 @@ class HelpAndContactTest extends AdminTestCase
         // The same message again the same day is kept once.
         $this->post('/contact', $this->form())->assertRedirect();
         $this->assertSame(1, ContactMessage::count());
+    }
+
+    /** Bug hunt 2026-12-22: "the same day" was a London (UTC) day, so a message sent yesterday evening in Somalia blocked one sent after midnight. */
+    public function test_the_daily_limits_use_somalia_days(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-21 22:00', 'Africa/Mogadishu'));
+        $this->post('/contact', $this->form())->assertRedirect();
+        $this->travelTo(Carbon::parse('2026-12-22 02:00', 'Africa/Mogadishu')); // a new day in Somalia, same day in London
+
+        $this->post('/contact', $this->form())->assertRedirect();
+
+        $this->assertSame(2, ContactMessage::count());
     }
 
     public function test_mistakes_show_the_form_again_with_what_was_typed(): void

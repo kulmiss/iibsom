@@ -3,9 +3,11 @@
 namespace App\Http\Controllers\Account;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Models\VerificationRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Intervention\Image\Drivers\Gd\Driver as GdDriver;
@@ -30,6 +32,21 @@ class VerificationController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $user = $this->authUser($request);
+        // One send at a time: a double tap made two waiting requests (bug hunt 2026-12-22).
+        $lock = Cache::lock('verify-send:'.$user->id, 30);
+        if (! $lock->get()) {
+            return redirect(lroute('verify'));
+        }
+
+        try {
+            return $this->send($request, $user);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function send(Request $request, User $user): RedirectResponse
+    {
         if ($user->verified_at !== null || $user->verificationRequests()->where('status', 'pending')->exists()) {
             return redirect(lroute('verify'));
         }

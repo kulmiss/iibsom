@@ -16,6 +16,7 @@ use App\Support\Notify\Inbox;
 use App\Support\Settings\SettingsManager;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 
 class NotificationsTest extends AdminTestCase
@@ -205,6 +206,31 @@ class NotificationsTest extends AdminTestCase
         $this->actingAs($this->buyer)->post("/ads/{$ad->id}/call-back")->assertSessionHas('status', 'You already asked this seller today. Please wait for the call.');
         $this->assertSame(1, InboxItem::count());
         Mail::assertSent(CallBackMail::class, 1);
+    }
+
+    /** Bug hunt 2026-12-22: a failed email wrote the mail server's answer (with the seller's email) into the log. */
+    /** Bug hunt 2026-12-22: "stops counting at 100" did not stop (LIMIT on a COUNT does nothing), so every page counted all. */
+    public function test_unread_count_stops_at_100(): void
+    {
+        $rows = [];
+        foreach (range(1, 130) as $i) {
+            $rows[] = ['user_id' => $this->seller->id, 'kind' => 'ad_approved', 'data' => '{}', 'created_at' => now()];
+        }
+        DB::table('inbox_items')->insert($rows);
+
+        $this->assertSame(100, Inbox::unread($this->seller));
+    }
+
+    public function test_call_back_mail_failure_logs_no_email_address(): void
+    {
+        $ad = $this->ad(['status' => AdStatus::Live, 'published_at' => now()]);
+        $email = (string) $this->seller->email;
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException("550 5.1.1 <{$email}>: Recipient address rejected"));
+        Log::shouldReceive('error')->once()->withArgs(fn (string $message, array $context) => $message === 'call_back.mail_failed'
+            && ! str_contains((string) json_encode($context), $email));
+
+        $this->actingAs($this->buyer)->post("/ads/{$ad->id}/call-back")->assertRedirect($ad->url());
+        $this->assertSame(1, InboxItem::where('user_id', $this->seller->id)->count()); // the bell still has it
     }
 
     public function test_call_back_limits_and_refusals(): void
