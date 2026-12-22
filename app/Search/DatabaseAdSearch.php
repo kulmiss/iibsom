@@ -4,6 +4,7 @@ namespace App\Search;
 
 use App\Models\Ad;
 use App\Support\Cache\PageCache;
+use App\Support\Catalog;
 use App\Support\Search\AdFilters;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -149,13 +150,16 @@ class DatabaseAdSearch implements AdSearch
     }
 
     /**
-     * Live, not expired, demo only when "Show demo data" is ON.
+     * Live, not expired, demo only when "Show demo data" is ON, and not in a category that is switched OFF.
      *
      * @return Builder<Ad>
      */
     public static function publicQuery(): Builder
     {
-        return Ad::query()->live()->when(! feature('site.demo_data'), fn ($q) => $q->where('ads.is_demo', false));
+        $hidden = app(Catalog::class)->hiddenCategoryIds();
+
+        return Ad::query()->live()->when(! feature('site.demo_data'), fn ($q) => $q->where('ads.is_demo', false))
+            ->when($hidden !== [], fn ($q) => $q->whereNotIn('ads.category_id', $hidden));
     }
 
     /** InnoDB's built-in stopword list (MySQL 8 and MariaDB): words the FULLTEXT index never holds. */
