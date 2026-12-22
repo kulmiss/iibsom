@@ -27,7 +27,6 @@ Google sign-in, post an ad, browse + search, ad page, My Ads, safety (reports, a
 - More regions (other countries) via region switches
 
 ## Ideas
-- Admin pages of switches that are OFF (Payments, Shops, Ratings): say "This is OFF" instead of an empty list when opened by address (bug hunt 2026-12-22).
 - At more than ~50k live ads: a covering index for the home counts (190 → 30 ms in the 100k test; MySQL needs a hint to use it) (bug hunt 2026-12-02).
 - Shared hosting: one-year browser cache for ad photos in `public/.htaccess` (VPS nginx already has it) (bug hunt 2026-12-02).
 - Bigger card for boosted ads (2 columns wide in the grid) for a livelier look that also earns money. Later, once paid boosts are ON (owner, 2026-11-20). Not uneven (masonry) cards: owner agreed to wait (page jumps, copies Jiji's look).
