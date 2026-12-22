@@ -72,7 +72,8 @@ class ContactController extends Controller
         }
 
         // A whole-site daily cap and "same text again" protection (the same message twice = one).
-        $today = DB::table('contact_messages')->where('created_at', '>=', now()->startOfDay());
+        // "Today" is a Somalia day; saved times are UTC (bug hunt 2026-12-22).
+        $today = DB::table('contact_messages')->where('created_at', '>=', now('Africa/Mogadishu')->startOfDay()->utc());
         if ((clone $today)->count() >= self::PER_DAY || (clone $today)->where('email', $data['email'])->where('message', $message)->exists()) {
             return $back('thanks');
         }
