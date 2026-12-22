@@ -7,6 +7,7 @@ use App\Models\Ad;
 use App\Models\Category;
 use App\Models\CategoryField;
 use App\Support\Admin\Activity;
+use App\Support\Ads\AdCounters;
 use App\Support\Catalog;
 use App\Support\Routing\ReservedSlugs;
 use Illuminate\Http\JsonResponse;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Categories + their custom fields, edited without code. */
 class CategoryController extends Controller
@@ -46,9 +48,20 @@ class CategoryController extends Controller
     public function update(Request $request, Category $category): JsonResponse
     {
         $data = $this->validated($request, $category);
+        // Main lists show only their sub categories' ads, so a sub category with ads made a main one hid them all.
+        if ($category->parent_id !== null && ($data['parent_id'] ?? null) === null && Ad::withTrashed()->where('category_id', $category->id)->exists()) {
+            throw ValidationException::withMessages(['parent_id' => 'This category has ads, so it must stay under a main category. Choose a main category (you can move it to another one).']);
+        }
         $before = $category->only(['name', 'enabled', 'popular', 'icon', 'parent_id']);
         $this->fill($category, $data);
         $category->save();
+        // Moved to another main category: both mains count again (bug hunt 2026-12-22: the home page kept the old numbers).
+        if ($category->wasChanged('parent_id')) {
+            foreach (Category::whereKey(array_filter([$before['parent_id'], $category->parent_id]))->get() as $main) {
+                AdCounters::refreshCategory($main);
+            }
+            app(Catalog::class)->flush();
+        }
         Activity::log('category.updated', "Changed category “{$category->label}”", $category, ['before' => $before]);
 
         return response()->json($this->row($category));
