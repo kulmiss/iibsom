@@ -27,7 +27,6 @@ Google sign-in, post an ad, browse + search, ad page, My Ads, safety (reports, a
 - More regions (other countries) via region switches
 
 ## Ideas
-- Staff 2-step codes: refuse a code that was already used once (stops a copied code from working twice within its 30 s) (bug hunt 2026-12-22).
 - Admin pages of switches that are OFF (Payments, Shops, Ratings): say "This is OFF" instead of an empty list when opened by address (bug hunt 2026-12-22).
 - At more than ~50k live ads: a covering index for the home counts (190 → 30 ms in the 100k test; MySQL needs a hint to use it) (bug hunt 2026-12-02).
 - Shared hosting: one-year browser cache for ad photos in `public/.htaccess` (VPS nginx already has it) (bug hunt 2026-12-02).
