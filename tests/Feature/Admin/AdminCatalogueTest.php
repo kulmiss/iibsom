@@ -124,6 +124,12 @@ class AdminCatalogueTest extends AdminTestCase
         $this->assertSame($vehiclesBefore - 2, $vehicles->fresh()->ads_count);
         $this->assertSame($electronicsBefore + 2, $electronics->fresh()->ads_count);
 
+        // Switched OFF: its ads are not listed, so the main category does not count them either; ON again = back.
+        $this->putJson("/admin/api/categories/{$cars->id}", ['name_en' => 'Cars', 'icon' => 'car', 'parent_id' => $electronics->id, 'enabled' => false])->assertOk();
+        $this->assertSame($electronicsBefore, $electronics->fresh()->ads_count);
+        $this->putJson("/admin/api/categories/{$cars->id}", ['name_en' => 'Cars', 'icon' => 'car', 'parent_id' => $electronics->id, 'enabled' => true])->assertOk();
+        $this->assertSame($electronicsBefore + 2, $electronics->fresh()->ads_count);
+
         $this->putJson("/admin/api/categories/{$cars->id}", ['name_en' => 'Cars', 'icon' => 'car', 'parent_id' => null, 'enabled' => true])
             ->assertUnprocessable()->assertJsonValidationErrors('parent_id');
         $this->assertSame($electronics->id, $cars->fresh()->parent_id);

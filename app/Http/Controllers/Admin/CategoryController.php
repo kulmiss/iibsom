@@ -55,8 +55,9 @@ class CategoryController extends Controller
         $before = $category->only(['name', 'enabled', 'popular', 'icon', 'parent_id']);
         $this->fill($category, $data);
         $category->save();
-        // Moved to another main category: both mains count again (bug hunt 2026-12-22: the home page kept the old numbers).
-        if ($category->wasChanged('parent_id')) {
+        // Moved to another main category, or switched ON/OFF: the main categories count again
+        // (bug hunt 2026-12-22: the home page kept the old numbers).
+        if ($category->wasChanged(['parent_id', 'enabled'])) {
             foreach (Category::whereKey(array_filter([$before['parent_id'], $category->parent_id]))->get() as $main) {
                 AdCounters::refreshCategory($main);
             }
