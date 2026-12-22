@@ -104,6 +104,37 @@ class AdminCatalogueTest extends AdminTestCase
         $this->get('/')->assertDontSee('>Jobs<', false);
     }
 
+    /**
+     * Bug hunt 2026-12-22: moving a sub category to another main category kept the old counts on the home page
+     * (Vehicles still counted the moved ads, the new main did not). A sub category with ads can't become a main
+     * category: main lists show only their sub categories' ads, so those ads were hidden everywhere.
+     */
+    public function test_moving_a_sub_category_moves_its_counts_too(): void
+    {
+        $this->asStaff();
+        $cars = Category::where('slug', 'cars')->first();
+        $vehicles = $cars->parent;
+        $electronics = Category::where('slug', 'electronics')->first();
+        Ad::factory()->live()->count(2)->create(['category_id' => $cars->id]);
+        $vehiclesBefore = $vehicles->fresh()->ads_count;
+        $electronicsBefore = $electronics->fresh()->ads_count;
+
+        $this->putJson("/admin/api/categories/{$cars->id}", ['name_en' => 'Cars', 'icon' => 'car', 'parent_id' => $electronics->id, 'enabled' => true])->assertOk();
+
+        $this->assertSame($vehiclesBefore - 2, $vehicles->fresh()->ads_count);
+        $this->assertSame($electronicsBefore + 2, $electronics->fresh()->ads_count);
+
+        // Switched OFF: its ads are not listed, so the main category does not count them either; ON again = back.
+        $this->putJson("/admin/api/categories/{$cars->id}", ['name_en' => 'Cars', 'icon' => 'car', 'parent_id' => $electronics->id, 'enabled' => false])->assertOk();
+        $this->assertSame($electronicsBefore, $electronics->fresh()->ads_count);
+        $this->putJson("/admin/api/categories/{$cars->id}", ['name_en' => 'Cars', 'icon' => 'car', 'parent_id' => $electronics->id, 'enabled' => true])->assertOk();
+        $this->assertSame($electronicsBefore + 2, $electronics->fresh()->ads_count);
+
+        $this->putJson("/admin/api/categories/{$cars->id}", ['name_en' => 'Cars', 'icon' => 'car', 'parent_id' => null, 'enabled' => true])
+            ->assertUnprocessable()->assertJsonValidationErrors('parent_id');
+        $this->assertSame($electronics->id, $cars->fresh()->parent_id);
+    }
+
     public function test_category_with_ads_cannot_be_deleted(): void
     {
         $this->asStaff();

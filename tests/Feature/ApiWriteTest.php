@@ -73,6 +73,21 @@ class ApiWriteTest extends TestCase
         $this->assertSame(0, Ad::count());
     }
 
+    /** Bug hunt 2026-12-22: with "Post ads" OFF ("nobody can post new ads") the app could still post. */
+    public function test_posting_switch_off_stops_new_ads_and_photos_from_the_app_too(): void
+    {
+        Storage::fake('local');
+        Queue::fake();
+        app(FeatureManager::class)->set('ads.posting', false);
+        $token = $this->token();
+
+        $this->postJson('/api/v1/ads', $this->carAd(), $this->auth($token))->assertNotFound();
+        $this->post('/api/v1/photos', ['photo' => UploadedFile::fake()->image('car.jpg', 800, 600)], $this->auth($token) + ['Accept' => 'application/json'])->assertNotFound();
+        $this->assertSame(0, Ad::count());
+        $this->assertSame(0, AdPhoto::count());
+        $this->getJson('/api/v1/me/ads', $this->auth($token))->assertOk(); // their own ads still show
+    }
+
     public function test_switch_is_off_by_default(): void
     {
         $this->assertFalse(config('features')['api.write']['default']);

@@ -270,6 +270,14 @@ class HomeSections
         if (! feature('home.trusted_sellers')) {
             return [];
         }
+
+        // Kept like the other home parts (bug hunt 2026-12-02); ban and verify refresh the key at once.
+        return Cache::remember(self::key('trusted:'.app()->getLocale().':'.$limit.':'.(int) feature('shops').(int) feature('verified_badge').(int) feature('sellers.page')), self::TTL, fn (): array => self::findTrustedSellers($limit));
+    }
+
+    /** @return list<array{name: string, initial: string, logo: ?string, ads: int, url: string, shop: bool}> */
+    private static function findTrustedSellers(int $limit): array
+    {
         $out = [];
 
         if (feature('shops')) {

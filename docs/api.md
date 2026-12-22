@@ -7,6 +7,7 @@ For the future mobile app (or a partner). Base address: `https://iibsom.com/api/
 - Speed limit: 60 requests a minute per address (write part: 30 a minute, posting: 10 a minute). Over the limit = `429`.
 - Money is whole US dollars (`"currency": "USD"`).
 - Two switches (Admin → Features): **Public API** (`api`, ON) and **Write API** (`api.write`, OFF). When a switch is OFF its addresses answer `404`.
+- With **Post ads** (`ads.posting`) OFF, `POST /ads` and `POST /photos` answer `404` too (like the website); your own ads can still be read, changed and deleted.
 
 ## 1. Read part (no sign-in)
 

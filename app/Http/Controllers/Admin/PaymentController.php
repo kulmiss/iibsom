@@ -40,7 +40,7 @@ class PaymentController extends Controller
                 'reviewed_at' => $p->reviewed_at?->toIso8601String(),
                 'reviewer' => $p->reviewer?->name,
                 'ad' => $p->ad ? ['id' => $p->ad->id, 'title' => $p->ad->title] : null,
-                'user' => ['id' => $p->user->id, 'name' => $p->user->name, 'phone' => $p->user->phone, 'email' => $p->user->email],
+                'user' => $p->user ? ['id' => $p->user->id, 'name' => $p->user->name, 'phone' => $p->user->phone, 'email' => $p->user->email] : null,
             ])->values(),
             'total' => $page->total(),
             'last_page' => $page->lastPage(),

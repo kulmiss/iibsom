@@ -100,4 +100,8 @@ return [
         'CAD' => 'Canadian dollar', 'AUD' => 'Australian dollar', 'AED' => 'UAE dirham', 'KES' => 'Kenyan shilling',
     ],
 
+    // Demo site only (go-live prep 2026-12-02): every demo seller shows this number, e.g. the owner's own.
+    // Set it in the demo server's .env, never in code (the repo is public). Empty = made-up numbers (local).
+    'demo_phone' => env('DEMO_PHONE'),
+
 ];

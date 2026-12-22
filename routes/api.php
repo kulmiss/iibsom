@@ -26,11 +26,12 @@ Route::middleware(['feature:api', 'throttle:60,1', 'api.locale'])->name('api.v1.
             Route::get('/photos/{id}', [MyAdsApiController::class, 'photoStatus'])->whereNumber('id')->name('photos.show');
         });
         Route::middleware('api.token:write')->group(function () {
-            Route::post('/ads', [MyAdsApiController::class, 'store'])->middleware('throttle:10,1,api-post')->name('ads.store');
+            // "Post ads" OFF stops new ads here too, like on the website (bug hunt 2026-12-22).
+            Route::post('/ads', [MyAdsApiController::class, 'store'])->middleware(['feature:ads.posting', 'throttle:10,1,api-post'])->name('ads.store');
             Route::put('/ads/{id}', [MyAdsApiController::class, 'update'])->whereNumber('id')->name('ads.update');
             Route::post('/ads/{id}/sold', [MyAdsApiController::class, 'sold'])->whereNumber('id')->name('ads.sold');
             Route::delete('/ads/{id}', [MyAdsApiController::class, 'destroy'])->whereNumber('id')->name('ads.destroy');
-            Route::post('/photos', [MyAdsApiController::class, 'photo'])->name('photos.store');
+            Route::post('/photos', [MyAdsApiController::class, 'photo'])->middleware('feature:ads.posting')->name('photos.store');
         });
     });
 });

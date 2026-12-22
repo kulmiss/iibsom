@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 # Build a ready-to-upload zip for shared hosting (no Node or Composer needed on the server).
-#   bash tools/make-release            → iibsom-release-YYYYMMDD-HHMM.zip
+#   bash tools/make-release            → iibsom-release-YYYYMMDD-HHMM.zip       (main site)
+#   bash tools/make-release --demo     → iibsom-demo-release-YYYYMMDD-HHMM.zip  (demo site: + demo photos and texts)
 # Needs on YOUR computer: PHP 8.3+, Composer, Node 20+, pnpm.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 stamp=$(date +%Y%m%d-%H%M)
+skip='^(admin/|tests/|tools/|\.github/|docker|Dockerfile|database/demo/)'
 out="iibsom-release-${stamp}.zip"
+if [ "${1:-}" = "--demo" ]; then
+    skip='^(admin/|tests/|tools/|\.github/|docker|Dockerfile)'   # the demo site needs database/demo for iib:demo-reset
+    out="iibsom-demo-release-${stamp}.zip"
+fi
 tmp=$(mktemp -d)
 
 echo "1/4 Building the website files (npm)…"
@@ -16,7 +22,7 @@ echo "2/4 Building the admin panel (pnpm)…"
 (cd admin && pnpm install --frozen-lockfile --silent && pnpm build >/dev/null)
 
 echo "3/4 Copying the app without development files…"
-git ls-files -z | grep -zv -E '^(admin/|tests/|tools/|\.github/|docker|Dockerfile|database/demo/)' | xargs -0 -I{} cp --parents {} "$tmp/"
+git ls-files -z | grep -zv -E "$skip" | xargs -0 -I{} cp --parents {} "$tmp/"
 cp -r public/build public/admin-app "$tmp/public/"
 (cd "$tmp" && composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --quiet)
 

@@ -120,6 +120,44 @@ class LandingPagesTest extends TestCase
         $this->assertStringNotContainsString(url('/cars/mogadishu/nissan'), $xml);
     }
 
+    /**
+     * Bug hunt 2026-12-02: the sitemap made a full model for every ad (up to 45,000): about 200 MB of memory
+     * with 100k ads, more than shared hosting allows. Now it reads plain rows.
+     */
+    public function test_sitemap_does_not_load_every_ad_as_a_model(): void
+    {
+        $this->car('toyota');
+        $this->car('nissan');
+        $loaded = 0;
+        Ad::retrieved(function () use (&$loaded) {
+            $loaded++;
+        });
+
+        $xml = $this->get('/sitemap.xml')->assertOk()->getContent();
+
+        $this->assertSame(0, $loaded);
+        $this->assertSame(2, substr_count($xml, '-'.Ad::query()->min('id').'</loc>') + substr_count($xml, '-'.Ad::query()->max('id').'</loc>'));
+        $this->assertStringContainsString('<loc>'.url('/cars/mogadishu/toyota').'</loc>', $xml);
+    }
+
+    /**
+     * Bug hunt 2026-12-22: an ad in a city that is switched OFF still has its own page, but the city's list
+     * (/cars/kismayo) answers 404. The sitemap listed those 404 lists for Google.
+     */
+    public function test_sitemap_has_no_lists_of_cities_that_are_off(): void
+    {
+        $ad = $this->car('toyota', ['city_id' => City::where('slug', 'kismayo')->value('id')]); // Kismayo is OFF
+        $this->get('/cars/kismayo')->assertNotFound();
+        $this->get('/cars/kismayo/toyota')->assertNotFound();
+
+        $xml = $this->get('/sitemap.xml')->assertOk()->getContent();
+
+        $this->assertStringContainsString('-'.$ad->id.'</loc>', $xml); // the ad page itself still opens
+        $this->get($ad->url())->assertOk();
+        $this->assertStringNotContainsString(url('/cars/kismayo').'</loc>', $xml);
+        $this->assertStringNotContainsString(url('/cars/kismayo/toyota'), $xml);
+    }
+
     public function test_switch_off(): void
     {
         $this->car('toyota');

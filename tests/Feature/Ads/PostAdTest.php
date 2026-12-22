@@ -49,6 +49,14 @@ class PostAdTest extends TestCase
         $this->assertSame(0, Ad::count());
     }
 
+    /** Bug hunt 2026-12-22: details sent as plain text (not a list) crashed the page (server error) in categories without required details. */
+    public function test_details_that_are_not_a_list_are_refused_not_a_crash(): void
+    {
+        $this->actingAs($this->seller)->post('/post/motorcycles', $this->carAd(['title' => 'Bajaj Boxer 2020 good', 'fields' => 'abc']))
+            ->assertSessionHasErrors('fields');
+        $this->assertSame(0, Ad::count());
+    }
+
     public function test_incomplete_profile_goes_to_welcome_first(): void
     {
         $this->actingAs(User::factory()->create())->get('/post')->assertRedirect(url('/welcome'));
@@ -243,6 +251,25 @@ class PostAdTest extends TestCase
 
         $this->assertSame(AdStatus::Expired, $old->fresh()->status);
         $this->assertSame(AdStatus::Live, $fresh->fresh()->status);
+    }
+
+    /** Bug hunt 2026-12-22: ads that ended in time kept counting on the home page ("Cars 3 ads" with 2 live). */
+    public function test_expire_command_updates_the_live_ad_counts(): void
+    {
+        $cars = Category::where('slug', 'cars')->first();
+        $city = $this->seller->city_id ? City::find($this->seller->city_id) : City::where('slug', 'mogadishu')->first();
+        $ending = Ad::factory()->live()->create(['category_id' => $cars->id, 'city_id' => $city->id, 'expires_at' => now()->addMinutes(5)]);
+        Ad::factory()->live()->create(['category_id' => $cars->id, 'city_id' => $city->id]);
+        $this->assertSame(2, $cars->fresh()->ads_count);
+        $cityBefore = $city->fresh()->ads_count;
+
+        $this->travel(10)->minutes(); // it ends; nothing is saved, so nothing recounts
+        $this->artisan('iibsom:ads:expire')->assertSuccessful();
+
+        $this->assertSame(AdStatus::Expired, $ending->fresh()->status);
+        $this->assertSame(1, $cars->fresh()->ads_count);
+        $this->assertSame(1, $cars->parent->fresh()->ads_count);
+        $this->assertSame($cityBefore - 1, $city->fresh()->ads_count);
     }
 
     public function test_sell_button_goes_to_post_page(): void

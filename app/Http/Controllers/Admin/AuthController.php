@@ -16,6 +16,7 @@ use BaconQrCode\Writer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
@@ -80,7 +81,7 @@ class AuthController extends Controller
         $code = $request->validate(['code' => ['required', 'digits:6']])['code'];
         $this->throttleCodes($request, $user);
 
-        if (! $secret || ! $this->google2fa->verifyKey($secret, $code, 1)) {
+        if (! $secret || ! $this->codeOk($user, $secret, $code)) {
             throw ValidationException::withMessages(['code' => 'That code is not right. Try the newest code in your app.']);
         }
 
@@ -107,7 +108,7 @@ class AuthController extends Controller
         $ok = false;
         $secret = $user->two_factor_secret;
         if (! empty($data['code']) && $secret !== null) {
-            $ok = $this->google2fa->verifyKey($secret, $data['code'], 1);
+            $ok = $this->codeOk($user, $secret, $data['code']);
         } elseif (! empty($data['recovery_code'])) {
             $ok = $this->useRecoveryCode($user, Str::upper(trim($data['recovery_code'])));
         }
@@ -152,6 +153,23 @@ class AuthController extends Controller
         abort_unless($user instanceof User && $user->isStaff() && ! $user->isBanned(), 401, 'Please sign in again.');
 
         return $user;
+    }
+
+    /**
+     * The app code is right and was not used before: each code (30 s step) signs in once, so a code seen over
+     * someone's shoulder or copied cannot be used again (bug hunt 2026-12-22). The last used step is kept in the cache.
+     */
+    private function codeOk(User $user, string $secret, string $code): bool
+    {
+        $key = 'admin-2fa-step:'.$user->id;
+        $last = Cache::get($key);
+        $step = $this->google2fa->verifyKeyNewer($secret, $code, is_int($last) ? $last : 0, 1); // an int old step = the used step comes back
+        if ($step === false) {
+            return false;
+        }
+        Cache::put($key, (int) $step, now()->addMinutes(10));
+
+        return true;
     }
 
     private function throttleCodes(Request $request, User $user): void
@@ -214,6 +232,7 @@ class AuthController extends Controller
             'boosts' => feature('boosts'),
             'contact_form' => feature('site.contact_form'),
             'scam_numbers' => feature('safety.scam_numbers'),
+            'delete_account' => feature('admin.delete_account'),
             'home_page' => feature('admin.home_page'),
             'watchdog' => feature('watchdog'),
             'setup_needed' => feature('admin.setup_wizard') && $user->hasPermission('settings.manage') && ! SetupController::completed(),

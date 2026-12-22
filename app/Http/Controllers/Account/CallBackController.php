@@ -67,7 +67,8 @@ class CallBackController extends Controller
             try {
                 Mail::to($seller->email)->send(new CallBackMail($ad, $buyer->name, $phone));
             } catch (Throwable $e) {
-                Log::error('call_back.mail_failed', ['ad' => $ad->id, 'error' => $e->getMessage()]); // the bell still has it
+                // The bell still has it. Only the kind of error: a mail server's answer often holds the email address.
+                Log::error('call_back.mail_failed', ['ad' => $ad->id, 'error' => class_basename($e)]);
             }
         }
 

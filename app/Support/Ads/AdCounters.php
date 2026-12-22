@@ -91,7 +91,8 @@ final class AdCounters
 
     public static function refreshCategory(Category $category): void
     {
-        $ids = $category->parent_id === null ? $category->children()->pluck('id')->push($category->id) : collect([$category->id]);
+        // A main category counts the ads of its sub categories that are ON (the others are not listed anywhere).
+        $ids = $category->parent_id === null ? $category->children()->where('enabled', true)->pluck('id')->push($category->id) : collect([$category->id]);
         $category->newQuery()->whereKey($category->id)->update(['ads_count' => self::live()->whereIn('category_id', $ids)->count()]);
     }
 
