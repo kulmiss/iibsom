@@ -113,3 +113,6 @@ The owner said: "take your recommended option for small choices, log them here".
 | 2026-12-22 | 117 | A sub category with ads can't become a main category (staff get a clear message). | Main lists only show their sub categories' ads, so those ads were hidden everywhere. |
 | 2026-12-22 | 117 | A main category's count leaves out its sub categories that are OFF. | Their ads are no longer listed, so the number matches the list. |
 | 2026-12-22 | 117 | Weekly summary failures still log the owner's own address. | Your own staff address, needed to know which one failed; customer emails are never logged. |
+| 2026-12-22 | 119 | The phone speed check opens each page once first and uses the middle of 3 runs (same limits). | The first page ran on a cold browser and failed at random (0.78–0.84 vs 0.99–1.0 warm). |
+| 2026-12-22 | 119 | Admin dashboard "today" and the daily chart use Somalia days; so do the contact form's daily limits. | Owner and users are in Somalia; London days put 00:00–03:00 in "yesterday". |
+| 2026-12-22 | 119 | Full-width orange buttons may wrap to two lines; breadcrumbs are cut instead of making the page scroll sideways. | Large text on a 320 px phone made 3 pages scroll sideways. Normal text: no change. |
