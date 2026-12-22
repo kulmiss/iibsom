@@ -108,3 +108,8 @@ The owner said: "take your recommended option for small choices, log them here".
 | 2026-12-02 | 116 | Payments of a deleted customer stay (user empty, receipt photo deleted). | The money books must still add up; the receipt can show their name and number. |
 | 2026-12-02 | 116 | Blocked phone and scam-list numbers stay after a delete. | They protect other buyers; they don't say who the person was. |
 | 2026-12-02 | 116 | Old activity-log lines about the person become "Account #id (deleted)". | Ban reasons and names are personal data. |
+| 2026-12-22 | 117 | Search leaves out common English words (for, with, the, in…) when other words were typed; only common words = the plain way. | MySQL never indexes them, so "house for rent" found nothing. |
+| 2026-12-22 | 117 | Photos from forms that were never sent are not deleted (only no longer counted after a day). | Your rule: don't delete data without asking. Clean-up is an idea in ROADMAP. |
+| 2026-12-22 | 117 | A sub category with ads can't become a main category (staff get a clear message). | Main lists only show their sub categories' ads, so those ads were hidden everywhere. |
+| 2026-12-22 | 117 | A main category's count leaves out its sub categories that are OFF. | Their ads are no longer listed, so the number matches the list. |
+| 2026-12-22 | 117 | Weekly summary failures still log the owner's own address. | Your own staff address, needed to know which one failed; customer emails are never logged. |
