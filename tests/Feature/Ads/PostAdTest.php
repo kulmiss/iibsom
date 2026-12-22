@@ -245,6 +245,25 @@ class PostAdTest extends TestCase
         $this->assertSame(AdStatus::Live, $fresh->fresh()->status);
     }
 
+    /** Bug hunt 2026-12-22: ads that ended in time kept counting on the home page ("Cars 3 ads" with 2 live). */
+    public function test_expire_command_updates_the_live_ad_counts(): void
+    {
+        $cars = Category::where('slug', 'cars')->first();
+        $city = $this->seller->city_id ? City::find($this->seller->city_id) : City::where('slug', 'mogadishu')->first();
+        $ending = Ad::factory()->live()->create(['category_id' => $cars->id, 'city_id' => $city->id, 'expires_at' => now()->addMinutes(5)]);
+        Ad::factory()->live()->create(['category_id' => $cars->id, 'city_id' => $city->id]);
+        $this->assertSame(2, $cars->fresh()->ads_count);
+        $cityBefore = $city->fresh()->ads_count;
+
+        $this->travel(10)->minutes(); // it ends; nothing is saved, so nothing recounts
+        $this->artisan('iibsom:ads:expire')->assertSuccessful();
+
+        $this->assertSame(AdStatus::Expired, $ending->fresh()->status);
+        $this->assertSame(1, $cars->fresh()->ads_count);
+        $this->assertSame(1, $cars->parent->fresh()->ads_count);
+        $this->assertSame($cityBefore - 1, $city->fresh()->ads_count);
+    }
+
     public function test_sell_button_goes_to_post_page(): void
     {
         $this->get('/')->assertSee('href="'.url('/post').'"', false);
